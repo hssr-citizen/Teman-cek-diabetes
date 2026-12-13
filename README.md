@@ -8,10 +8,11 @@ Gunakan Python 3.10 atau lebih baru.
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-streamlit run app.py
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
+
+Jalankan perintah dengan `python.exe` dari `.venv` agar pustaka terpasang dan aplikasi berjalan pada lingkungan Python yang sama. Jika muncul pesan bahwa `streamlit` tidak dikenal, gunakan `python -m streamlit run app.py` seperti di atas, bukan `streamlit run app.py`.
 
 Saat pertama dijalankan, aplikasi memuat dataset publik dari sumber yang dicantumkan di bawah. Jika koneksi internet tidak tersedia, unggah CSV dengan delapan fitur standar dan target `Outcome` bernilai 0/1 melalui bagian **Sumber data**.
 
