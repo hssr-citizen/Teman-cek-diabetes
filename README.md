@@ -1,1 +1,48 @@
-# Teman-cek-diabetes
+# Teman Cek Diabetes
+
+Aplikasi web edukasi berbasis Python dan Streamlit untuk membandingkan Logistic Regression, Random Forest, dan XGBoost pada dataset Pima Indians Diabetes. Aplikasi dapat membuat skor model dari delapan fitur dan menampilkan evaluasi pada data uji.
+
+## Menjalankan aplikasi
+
+Gunakan Python 3.10 atau lebih baru.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Saat pertama dijalankan, aplikasi memuat dataset publik dari sumber yang dicantumkan di bawah. Jika koneksi internet tidak tersedia, unggah CSV dengan delapan fitur standar dan target `Outcome` bernilai 0/1 melalui bagian **Sumber data**.
+
+## Alur aplikasi
+
+- **Ringkasan:** status sesi terakhir, gambaran dataset, prioritas membaca metrik, dan perbandingan model.
+- **Cek risiko:** input fitur, pilihan algoritma, skor model, dan langkah lanjutan.
+- **Evaluasi model:** AUC, akurasi, recall, spesifisitas, presisi, F1, serta matriks kebingungan.
+- **Panduan:** arti fitur, penanganan nilai kosong, privasi sesi, dan batas penggunaan.
+
+## Metode
+
+- Pembagian data stratified 60% pelatihan, 20% validasi, dan 20% uji; `random_state=42`.
+- Model awal dipilih berdasarkan ROC-AUC pada bagian validasi. Metrik perbandingan dihitung pada bagian uji yang tidak dipakai untuk memilih model.
+- Logistic Regression memakai imputasi median dan standardisasi. Random Forest dan XGBoost memakai imputasi median.
+- Nilai nol di Glucose, BloodPressure, SkinThickness, Insulin, dan BMI dianggap kosong. Nilai kosong diimputasi dengan median dari data yang sedang digunakan untuk melatih model.
+- Keluaran probabilitas model ditampilkan sebagai **skor model**, bukan risiko klinis terkalibrasi. Pita skor 35% dan 65% hanya pengelompokan visual aplikasi.
+
+## Dataset dan batas penggunaan
+
+Dataset Pima Indians Diabetes berisi 768 catatan historis perempuan berusia 21 tahun ke atas dari kelompok Pima. Fitur yang digunakan adalah pregnancies, glucose, blood pressure, skin thickness, insulin, BMI, diabetes pedigree function, age, dengan Outcome sebagai label.
+
+Sumber berkas CSV yang digunakan aplikasi: [Brownlee, Pima Indians Diabetes dataset mirror](https://raw.githubusercontent.com/jbrownlee/Datasets/master/pima-indians-diabetes.data.csv). Metadata mirror mencatat sumber pemilik asli NIDDK, 768 baris, serta batas usia dan kelompok peserta: [berkas deskripsi dataset](https://github.com/jbrownlee/Datasets/blob/master/pima-indians-diabetes.names). Penelitian awal dirujuk sebagai Smith et al. (1988), “Using the ADAP learning algorithm to forecast the onset of diabetes mellitus.” Verifikasi status lisensi dataset sebelum redistribusi di luar penggunaan pendidikan.
+
+Dataset lama dan terbatas tersebut tidak mewakili populasi Indonesia secara umum. Aplikasi ini hanya untuk demonstrasi pembelajaran, bukan skrining klinis, diagnosis, atau saran perawatan. Skor tidak boleh menjadi dasar untuk memulai, mengubah, atau menghentikan pengobatan. Data yang dimasukkan hanya disimpan di memori sesi Streamlit dan tidak ditulis aplikasi ke file atau basis data.
+
+## Struktur
+
+```text
+app.py             # Navigasi, dashboard, prediksi, evaluasi, panduan
+modeling.py        # Muat data, preprocessing, pelatihan, metrik, skor
+assets/style.css   # Tema responsif hijau forest dan mint
+.streamlit/        # Tema Streamlit
+```
