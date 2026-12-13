@@ -32,7 +32,7 @@ if STYLE_PATH.exists():
 
 
 def render_header() -> str:
-    slots = st.columns([1.4, 1.0, 1.05, 1.55, 0.85, 1.05], gap="small")
+    slots = st.columns([1.35, 1.0, 1.0, 1.55, 0.8], gap="small")
     page = st.session_state.get("main_navigation", "Ringkasan")
     with slots[0]:
         st.markdown(
@@ -50,8 +50,6 @@ def render_header() -> str:
                 on_click=navigate_to,
                 args=(destination,),
             )
-    with slots[5]:
-        st.markdown('<div class="privacy-pill">● Data sesi saja</div>', unsafe_allow_html=True)
     return page
 
 

@@ -132,6 +132,8 @@ div.stButton > button:hover, div[data-testid="stFormSubmitButton"] > button:hove
 }
 @media (max-width: 700px) {
   [data-testid="stMainBlockContainer"] { padding-left: .9rem; padding-right: .9rem; }
+  .brand > span:last-child { display: none; }
+  .brand-mark { width: 30px; height: 30px; }
   .hero { margin-top: 9px; padding: 22px 19px; border-radius: 17px; }
   .hero h1 { font-size: 28px; }
   .hero p { font-size: 13px; }
