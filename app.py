@@ -4,17 +4,9 @@ import html
 from pathlib import Path
 import re
 
-import pandas as pd
-import plotly.express as px
 import streamlit as st
 
-from modeling import (
-    FEATURE_LABELS,
-    FEATURE_SPECS,
-    MODEL_LABELS,
-    load_diabetes_data,
-    train_model_suite,
-)
+from app_config import FEATURE_LABELS, FEATURE_SPECS, MODEL_LABELS
 
 
 ROOT = Path(__file__).resolve().parent
@@ -198,6 +190,9 @@ def page_dashboard(suite: dict | None) -> None:
         )
         return
 
+    import pandas as pd
+    import plotly.express as px
+
     best = suite["default_model"]
     best_metrics = suite["test_metrics"][best]
     c1, c2, c3, c4 = st.columns(4)
@@ -345,17 +340,18 @@ def page_evaluation(suite: dict | None) -> None:
     )
     if suite is None:
         st.info("Data latihan sedang disiapkan oleh tim pengelola. Hasil perbandingan akan muncul setelah model dilatih.")
-        st.dataframe(
-            pd.DataFrame(
-                {
-                    "Algoritma": list(MODEL_LABELS.values()),
-                    "Status": ["Menunggu data latihan"] * len(MODEL_LABELS),
-                }
-            ),
-            hide_index=True,
-            use_container_width=True,
-        )
+        status_columns = st.columns(3)
+        for column, name in zip(status_columns, MODEL_LABELS.values()):
+            with column:
+                st.markdown(
+                    f'<div class="section-card model-status"><b>{html.escape(name)}</b>'
+                    '<span>Menunggu data latihan</span></div>',
+                    unsafe_allow_html=True,
+                )
         return
+
+    import pandas as pd
+    import plotly.express as px
     rows = []
     for name in suite["model_order"]:
         metrics = suite["test_metrics"][name]
@@ -463,10 +459,11 @@ def page_guide(suite: dict | None) -> None:
         st.markdown('</div>', unsafe_allow_html=True)
 
     st.markdown("#### Arti informasi yang diminta")
-    labels = pd.DataFrame(
-        [{"Fitur": FEATURE_LABELS[key], "Satuan / keterangan": value["unit"]} for key, value in FEATURE_SPECS.items()]
-    )
-    st.dataframe(labels, hide_index=True, use_container_width=True)
+    guide_rows = [
+        f"| {FEATURE_LABELS[key]} | {spec['unit']} |"
+        for key, spec in FEATURE_SPECS.items()
+    ]
+    st.markdown("| Informasi | Satuan |\n|:--|:--|\n" + "\n".join(guide_rows))
     st.markdown(
         '<div class="notice">Masukan yang Anda ketik tidak disimpan ke file atau basis data oleh aplikasi. '
         'Skor dan nilai masukan berada di memori sesi browser selama sesi masih aktif. Pita skor '
@@ -501,12 +498,16 @@ def main() -> None:
 
 
 @st.cache_data(show_spinner=False)
-def cached_data(uploaded_csv: bytes) -> pd.DataFrame:
+def cached_data(uploaded_csv: bytes) -> object:
+    from modeling import load_diabetes_data
+
     return load_diabetes_data(uploaded_csv)
 
 
 @st.cache_resource(show_spinner=False)
-def cached_model_suite(data: pd.DataFrame) -> dict:
+def cached_model_suite(data: object) -> dict:
+    from modeling import train_model_suite
+
     return train_model_suite(data)
 
 

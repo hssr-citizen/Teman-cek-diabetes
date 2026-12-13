@@ -43,6 +43,7 @@ Dataset lama dan terbatas tersebut tidak mewakili populasi Indonesia secara umum
 
 ```text
 app.py             # Navigasi, dashboard, prediksi, evaluasi, panduan
+app_config.py      # Label UI dan kolom input
 modeling.py        # Muat data, preprocessing, pelatihan, metrik, skor
 assets/style.css   # Tema responsif hijau forest dan mint
 .streamlit/        # Tema Streamlit
