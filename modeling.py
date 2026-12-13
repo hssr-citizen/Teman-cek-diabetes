@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from io import BytesIO
 from typing import Any
-from urllib.request import urlopen
 
 import numpy as np
 import pandas as pd
@@ -24,10 +23,6 @@ from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import FunctionTransformer
 
 
-DATA_URL = (
-    "https://raw.githubusercontent.com/jbrownlee/Datasets/master/"
-    "pima-indians-diabetes.data.csv"
-)
 CSV_COLUMNS = [
     "Pregnancies",
     "Glucose",
@@ -131,26 +126,17 @@ def _zero_codes_to_missing(values: Any) -> pd.DataFrame:
     return cleaned
 
 
-def load_diabetes_data(uploaded_csv: bytes | None = None) -> pd.DataFrame:
-    if uploaded_csv:
-        try:
-            source = pd.read_csv(BytesIO(uploaded_csv))
-            normalized = {_normalize_column(column) for column in source.columns}
-            if not normalized.intersection({"outcome", "class", "diabetes", "target"}):
-                source = pd.read_csv(BytesIO(uploaded_csv), header=None, names=CSV_COLUMNS)
-            return _standardize_frame(source)
-        except Exception as exc:
-            raise ValueError(f"CSV unggahan tidak sesuai format: {exc}") from exc
-
+def load_diabetes_data(uploaded_csv: bytes) -> pd.DataFrame:
+    if not uploaded_csv:
+        raise ValueError("Unggah CSV terlebih dahulu untuk melatih model.")
     try:
-        with urlopen(DATA_URL, timeout=20) as response:
-            payload = response.read()
+        source = pd.read_csv(BytesIO(uploaded_csv))
+        normalized = {_normalize_column(column) for column in source.columns}
+        if not normalized.intersection({"outcome", "class", "diabetes", "target"}):
+            source = pd.read_csv(BytesIO(uploaded_csv), header=None, names=CSV_COLUMNS)
+        return _standardize_frame(source)
     except Exception as exc:
-        raise RuntimeError(
-            "Koneksi ke sumber dataset publik gagal. Sambungkan internet atau unggah CSV dataset."
-        ) from exc
-    source = pd.read_csv(BytesIO(payload), header=None, names=CSV_COLUMNS)
-    return _standardize_frame(source)
+        raise ValueError(f"CSV unggahan tidak sesuai format: {exc}") from exc
 
 
 def _build_preprocessor(scale: bool) -> ColumnTransformer:

@@ -96,8 +96,8 @@ def navigate_to(page: str) -> None:
     st.session_state.main_navigation = page
 
 
-def page_dashboard(suite: dict) -> None:
-    latest = st.session_state.get("latest_result")
+def page_dashboard(suite: dict | None) -> None:
+    latest = st.session_state.get("latest_result") if suite else None
     hero(
         "Kenali hasil skrining, lalu pilih langkah berikutnya.",
         "Cek awal yang sederhana untuk membantu Anda memahami keluaran model dan meninjau batasnya.",
@@ -120,6 +120,14 @@ def page_dashboard(suite: dict) -> None:
             on_click=navigate_to,
             args=("Cek risiko",),
         )
+    elif suite is None:
+        st.markdown(
+            '<div class="callout"><div><div class="eyebrow">MODE UI</div>'
+            '<h2>UI siap, dataset belum diunggah</h2>'
+            '<p>Semua halaman dapat dibuka. Unggah CSV di bagian Sumber data untuk melatih model dan mengaktifkan prediksi.</p></div>'
+            '<div class="callout-icon">＋</div></div>',
+            unsafe_allow_html=True,
+        )
     else:
         st.markdown(
             '<div class="callout"><div><div class="eyebrow">MULAI DI SINI</div>'
@@ -136,6 +144,25 @@ def page_dashboard(suite: dict) -> None:
         )
 
     st.markdown("#### Gambaran model")
+    if suite is None:
+        c1, c2, c3, c4 = st.columns(4)
+        with c1:
+            metric_card("Data pembelajaran", "—", "Belum ada dataset", "▦")
+        with c2:
+            metric_card("Algoritma", "3", "Menunggu data untuk dilatih", "⌘")
+        with c3:
+            metric_card("Model awal", "—", "Belum tersedia", "✦")
+        with c4:
+            metric_card("AUC data uji", "—", "Muncul setelah model dilatih", "↗")
+        st.markdown(
+            '<div class="section-card"><div class="eyebrow">LANGKAH SELANJUTNYA</div>'
+            '<h3>Tambahkan CSV saat ingin mencoba prediksi</h3>'
+            '<p>UI tidak mengunduh atau menyimpan dataset secara otomatis. Unggah CSV dengan delapan fitur dan kolom target '
+            '<code>Outcome</code> bernilai 0 atau 1 melalui panel Sumber data.</p></div>',
+            unsafe_allow_html=True,
+        )
+        return
+
     best = suite["default_model"]
     best_metrics = suite["test_metrics"][best]
     c1, c2, c3, c4 = st.columns(4)
@@ -203,27 +230,31 @@ def page_dashboard(suite: dict) -> None:
     )
 
 
-def page_prediction(suite: dict) -> None:
+def page_prediction(suite: dict | None) -> None:
     hero(
         "Cek skor dari data yang Anda punya.",
         "Pilih model, isi pengukuran yang diketahui, lalu tinjau hasil beserta konteksnya.",
         "CEK RISIKO",
     )
     st.markdown(
-        '<div class="notice"><b>Sebelum mulai:</b> Skor ini bukan diagnosis. Dataset latihan hanya mencakup '
-        'perempuan berusia 21 tahun ke atas dari kelompok Pima; hasil tidak tervalidasi untuk populasi Indonesia. '
+        '<div class="notice"><b>Sebelum mulai:</b> Skor model bukan diagnosis. Saat dataset dilatih, '
+        'cakupan Pima hanya perempuan berusia 21 tahun ke atas dan hasil tidak tervalidasi untuk populasi Indonesia. '
         'Data yang Anda masukkan hanya digunakan selama sesi browser ini.</div>',
         unsafe_allow_html=True,
     )
 
     with st.form("risk_input_form"):
-        selected_label = st.selectbox(
-            "Algoritma prediksi",
-            [MODEL_LABELS[name] for name in suite["model_order"]],
-            index=suite["model_order"].index(suite["default_model"]),
-            help="Model awal menggunakan AUC validasi untuk memilih kandidat; Anda dapat membandingkan model lain.",
-        )
-        selected_model = next(name for name in suite["model_order"] if MODEL_LABELS[name] == selected_label)
+        if suite is not None:
+            selected_label = st.selectbox(
+                "Algoritma prediksi",
+                [MODEL_LABELS[name] for name in suite["model_order"]],
+                index=suite["model_order"].index(suite["default_model"]),
+                help="Model awal menggunakan AUC validasi untuk memilih kandidat; Anda dapat membandingkan model lain.",
+            )
+            selected_model = next(name for name in suite["model_order"] if MODEL_LABELS[name] == selected_label)
+        else:
+            selected_model = None
+            st.selectbox("Algoritma prediksi", list(MODEL_LABELS.values()), disabled=True)
 
         left, right = st.columns(2)
         entered: dict[str, float | None] = {}
@@ -241,7 +272,16 @@ def page_prediction(suite: dict) -> None:
                     help=spec["help"],
                 )
         st.caption("Umur dan glukosa sebaiknya diisi. Kolom lain boleh dikosongkan; model akan memperkirakan nilai kosong dari data latihan.")
-        submitted = st.form_submit_button("Hitung skor model", type="primary", use_container_width=True)
+        submitted = st.form_submit_button(
+            "Hitung skor model",
+            type="primary",
+            use_container_width=True,
+            disabled=suite is None,
+        )
+
+    if suite is None:
+        st.info("Form ini tampil sebagai pratinjau UI. Unggah CSV pada panel Sumber data untuk melatih model dan mengaktifkan prediksi.")
+        return
 
     if submitted:
         if entered["Age"] is None or entered["Glucose"] is None:
@@ -267,7 +307,7 @@ def page_prediction(suite: dict) -> None:
         )
 
 
-def page_evaluation(suite: dict) -> None:
+def page_evaluation(suite: dict | None) -> None:
     hero(
         "Lihat cara tiga algoritma bekerja.",
         "Bandingkan hasil pada data uji yang tidak dipakai saat model belajar.",
@@ -278,6 +318,19 @@ def page_evaluation(suite: dict) -> None:
         'spesifisitas fokus pada pengenalan negatif. Nilai ini adalah evaluasi proyek, bukan validasi klinis.</div>',
         unsafe_allow_html=True,
     )
+    if suite is None:
+        st.info("Belum ada dataset. Halaman evaluasi siap digunakan setelah CSV diunggah dan model selesai dilatih.")
+        st.dataframe(
+            pd.DataFrame(
+                {
+                    "Algoritma": list(MODEL_LABELS.values()),
+                    "Status": ["Menunggu dataset"] * len(MODEL_LABELS),
+                }
+            ),
+            hide_index=True,
+            use_container_width=True,
+        )
+        return
     rows = []
     for name in suite["model_order"]:
         metrics = suite["test_metrics"][name]
@@ -342,7 +395,7 @@ def page_evaluation(suite: dict) -> None:
     )
 
 
-def page_guide(suite: dict) -> None:
+def page_guide(suite: dict | None) -> None:
     hero(
         "Panduan singkat sebelum memakai skor.",
         "Ketahui data, fitur, dan batas aplikasi agar hasil dibaca dengan tepat.",
@@ -352,11 +405,17 @@ def page_guide(suite: dict) -> None:
     with left:
         st.markdown('<div class="section-card">', unsafe_allow_html=True)
         st.markdown("#### Data dan fitur")
-        st.markdown(
-            "Aplikasi mempelajari dataset publik **Pima Indians Diabetes**. Dataset memiliki "
-            f"**{suite['n_rows']:,} catatan** dan delapan fitur: kehamilan, glukosa, tekanan darah, "
-            "ketebalan lipatan kulit, insulin, BMI, fungsi silsilah diabetes, dan umur."
-        )
+        if suite is None:
+            st.markdown(
+                "Belum ada dataset yang dimuat atau model yang dilatih. Tambahkan CSV kapan saja melalui panel "
+                "**Sumber data**. Aplikasi tidak menyertakan atau mengunduh dataset secara otomatis."
+            )
+        else:
+            st.markdown(
+                "Aplikasi mempelajari dataset publik **Pima Indians Diabetes**. Dataset memiliki "
+                f"**{suite['n_rows']:,} catatan** dan delapan fitur: kehamilan, glukosa, tekanan darah, "
+                "ketebalan lipatan kulit, insulin, BMI, fungsi silsilah diabetes, dan umur."
+            )
         st.markdown(
             "Nilai nol pada glukosa, tekanan darah, ketebalan kulit, insulin, dan BMI diperlakukan "
             "sebagai nilai kosong lalu diimputasi dengan median dari data pelatihan."
@@ -396,22 +455,20 @@ def main() -> None:
     page = render_header()
     with st.sidebar:
         st.markdown("### Sumber data")
-        st.caption("Dataset publik dimuat otomatis. Jika koneksi tidak tersedia, unggah CSV kompatibel.")
+        st.caption("UI dapat dibuka tanpa dataset. Unggah CSV hanya jika ingin melatih model.")
         upload = st.file_uploader("CSV dataset (opsional)", type=["csv"], key="training_dataset")
 
-    try:
-        with st.spinner("Menyiapkan data dan membandingkan tiga model…"):
-            data = cached_data(upload.getvalue() if upload else None)
-            suite = cached_model_suite(data)
-    except Exception as exc:
-        st.error("Data pembelajaran belum dapat dibaca.")
-        st.markdown(
-            "Unggah CSV dengan delapan fitur numerik dan satu kolom target `Outcome` (nilai 0/1). "
-            "Data publik biasanya dimuat otomatis saat koneksi internet tersedia."
-        )
-        with st.expander("Detail teknis"):
-            st.code(str(exc))
-        st.stop()
+    suite = None
+    if upload:
+        try:
+            with st.spinner("Melatih dan membandingkan tiga model…"):
+                data = cached_data(upload.getvalue())
+                suite = cached_model_suite(data)
+        except Exception as exc:
+            st.error("CSV belum dapat digunakan untuk melatih model.")
+            st.caption("Gunakan CSV dengan delapan fitur numerik dan target Outcome bernilai 0/1.")
+            with st.expander("Detail teknis"):
+                st.code(str(exc))
 
     if page == "Ringkasan":
         page_dashboard(suite)
@@ -424,7 +481,7 @@ def main() -> None:
 
 
 @st.cache_data(show_spinner=False)
-def cached_data(uploaded_csv: bytes | None) -> pd.DataFrame:
+def cached_data(uploaded_csv: bytes) -> pd.DataFrame:
     return load_diabetes_data(uploaded_csv)
 
 
