@@ -30,7 +30,7 @@ if STYLE_PATH.exists():
 
 
 def render_header() -> str:
-    brand, navigation, privacy = st.columns([1.15, 3.6, 1.25], vertical_alignment="center")
+    brand, navigation, privacy = st.columns([1.15, 3.6, 1.25])
     with brand:
         st.markdown(
             '<div class="brand"><span class="brand-mark">✓</span>'
@@ -94,7 +94,6 @@ def metric_card(label: str, value: str, note: str, icon: str) -> None:
 
 def navigate_to(page: str) -> None:
     st.session_state.main_navigation = page
-    st.rerun()
 
 
 def page_dashboard(suite: dict) -> None:
@@ -114,8 +113,13 @@ def page_dashboard(suite: dict) -> None:
             '<span class="status-tag">Langkah lanjutan</span></div>',
             unsafe_allow_html=True,
         )
-        if st.button("Evaluasi ulang dengan data terbaru", type="primary", key="recheck_top"):
-            navigate_to("Cek risiko")
+        st.button(
+            "Evaluasi ulang dengan data terbaru",
+            type="primary",
+            key="recheck_top",
+            on_click=navigate_to,
+            args=("Cek risiko",),
+        )
     else:
         st.markdown(
             '<div class="callout"><div><div class="eyebrow">MULAI DI SINI</div>'
@@ -123,8 +127,13 @@ def page_dashboard(suite: dict) -> None:
             '<div class="callout-icon">＋</div></div>',
             unsafe_allow_html=True,
         )
-        if st.button("Mulai cek risiko", type="primary", key="start_check"):
-            navigate_to("Cek risiko")
+        st.button(
+            "Mulai cek risiko",
+            type="primary",
+            key="start_check",
+            on_click=navigate_to,
+            args=("Cek risiko",),
+        )
 
     st.markdown("#### Gambaran model")
     best = suite["default_model"]
@@ -250,8 +259,12 @@ def page_prediction(suite: dict) -> None:
     if result:
         st.markdown("#### Hasil terbaru")
         render_risk_result(result)
-        if st.button("Kembali ke ringkasan", key="back_to_summary"):
-            navigate_to("Ringkasan")
+        st.button(
+            "Kembali ke ringkasan",
+            key="back_to_summary",
+            on_click=navigate_to,
+            args=("Ringkasan",),
+        )
 
 
 def page_evaluation(suite: dict) -> None:
