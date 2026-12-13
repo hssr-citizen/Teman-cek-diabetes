@@ -1,6 +1,6 @@
 # Teman Cek Diabetes
 
-Aplikasi web edukasi berbasis Python dan Streamlit untuk membandingkan Logistic Regression, Random Forest, dan XGBoost pada dataset Pima Indians Diabetes. Aplikasi dapat membuat skor model dari delapan fitur dan menampilkan evaluasi pada data uji.
+Aplikasi web edukasi berbasis Python dan Streamlit untuk memperkirakan skor diabetes dari delapan informasi kesehatan. Model menggunakan Logistic Regression, Random Forest, atau XGBoost pada dataset Pima Indians Diabetes.
 
 ## Menjalankan aplikasi
 
@@ -14,19 +14,18 @@ python -m venv .venv
 
 Jalankan perintah dengan `python.exe` dari `.venv` agar pustaka terpasang dan aplikasi berjalan pada lingkungan Python yang sama. Jika muncul pesan bahwa `streamlit` tidak dikenal, gunakan `python -m streamlit run app.py` seperti di atas, bukan `streamlit run app.py`.
 
-UI dapat dibuka tanpa dataset dan tidak mengunduh atau menyertakan data secara otomatis. Tim pengelola dapat menambahkan file `data/diabetes.csv` untuk mengaktifkan prediksi dan evaluasi. Pengguna cukup mengisi informasi yang diminta dan tidak perlu mengunggah dataset.
+UI dapat dibuka tanpa dataset dan tidak mengunduh atau menyertakan data secara otomatis. Tim pengelola dapat menambahkan file `data/diabetes.csv` untuk mengaktifkan prediksi. Pengguna cukup mengisi informasi yang diminta dan tidak perlu mengunggah dataset.
 
 ## Alur aplikasi
 
-- **Ringkasan:** status sesi terakhir, gambaran dataset, prioritas membaca metrik, dan perbandingan model.
-- **Cek risiko:** input fitur, pilihan algoritma, skor model, dan langkah lanjutan.
-- **Evaluasi model:** perbandingan ketepatan model dan jumlah tebakan benar atau keliru.
+- **Ringkasan:** status aplikasi, hasil terbaru di sesi ini, dan langkah berikutnya.
+- **Cek risiko:** input informasi yang diketahui, skor model, dan langkah lanjutan.
 - **Panduan:** arti fitur, penanganan nilai kosong, privasi sesi, dan batas penggunaan.
 
 ## Metode
 
 - Pembagian data stratified 60% pelatihan, 20% validasi, dan 20% uji; `random_state=42`.
-- Model awal dipilih berdasarkan ROC-AUC pada bagian validasi. Metrik perbandingan dihitung pada bagian uji yang tidak dipakai untuk memilih model.
+- Model yang digunakan dipilih berdasarkan pemeriksaan internal pada bagian validasi. Hasil pemeriksaan model tidak ditampilkan sebagai fitur untuk pengguna.
 - Logistic Regression memakai imputasi median dan standardisasi. Random Forest dan XGBoost memakai imputasi median.
 - Nilai nol di Glucose, BloodPressure, SkinThickness, Insulin, dan BMI dianggap kosong. Nilai kosong diimputasi dengan median dari data yang sedang digunakan untuk melatih model.
 - Keluaran probabilitas model ditampilkan sebagai **skor model**, bukan risiko klinis terkalibrasi. Pita skor 35% dan 65% hanya pengelompokan visual aplikasi.
@@ -42,7 +41,7 @@ Dataset lama dan terbatas tersebut tidak mewakili populasi Indonesia secara umum
 ## Struktur
 
 ```text
-app.py             # Navigasi, dashboard, prediksi, evaluasi, panduan
+app.py             # Navigasi, ringkasan, prediksi, panduan
 app_config.py      # Label UI dan kolom input
 modeling.py        # Muat data, preprocessing, pelatihan, metrik, skor
 assets/style.css   # Tema responsif hijau forest dan mint
