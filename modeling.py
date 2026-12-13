@@ -48,8 +48,8 @@ FEATURE_LABELS = {
     "SkinThickness": "Ketebalan lipatan kulit (mm)",
     "Insulin": "Insulin serum 2 jam (µU/mL)",
     "BMI": "Indeks massa tubuh (kg/m²)",
-    "DiabetesPedigreeFunction": "Diabetes pedigree function",
-    "Age": "Umur (tahun)",
+    "DiabetesPedigreeFunction": "Riwayat diabetes dalam keluarga (indeks)",
+    "Age": "Usia (tahun)",
 }
 FEATURE_SPECS: dict[str, dict[str, Any]] = {
     "Pregnancies": {"min": 0, "max": 17, "step": 1, "format": "%d", "unit": "Jumlah; boleh 0", "help": "Jumlah kehamilan yang tercatat."},
@@ -128,7 +128,7 @@ def _zero_codes_to_missing(values: Any) -> pd.DataFrame:
 
 def load_diabetes_data(uploaded_csv: bytes) -> pd.DataFrame:
     if not uploaded_csv:
-        raise ValueError("Unggah CSV terlebih dahulu untuk melatih model.")
+        raise ValueError("File data latihan kosong.")
     try:
         source = pd.read_csv(BytesIO(uploaded_csv))
         normalized = {_normalize_column(column) for column in source.columns}
@@ -136,7 +136,7 @@ def load_diabetes_data(uploaded_csv: bytes) -> pd.DataFrame:
             source = pd.read_csv(BytesIO(uploaded_csv), header=None, names=CSV_COLUMNS)
         return _standardize_frame(source)
     except Exception as exc:
-        raise ValueError(f"CSV unggahan tidak sesuai format: {exc}") from exc
+        raise ValueError(f"CSV data latihan tidak sesuai format: {exc}") from exc
 
 
 def _build_preprocessor(scale: bool) -> ColumnTransformer:

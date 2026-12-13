@@ -14,13 +14,13 @@ python -m venv .venv
 
 Jalankan perintah dengan `python.exe` dari `.venv` agar pustaka terpasang dan aplikasi berjalan pada lingkungan Python yang sama. Jika muncul pesan bahwa `streamlit` tidak dikenal, gunakan `python -m streamlit run app.py` seperti di atas, bukan `streamlit run app.py`.
 
-UI dapat dibuka tanpa dataset dan tidak mengunduh atau menyertakan data secara otomatis. Untuk mengaktifkan prediksi dan evaluasi model, unggah CSV dengan delapan fitur standar dan target `Outcome` bernilai 0/1 melalui bagian **Sumber data**.
+UI dapat dibuka tanpa dataset dan tidak mengunduh atau menyertakan data secara otomatis. Tim pengelola dapat menambahkan file `data/diabetes.csv` untuk mengaktifkan prediksi dan evaluasi. Pengguna cukup mengisi informasi yang diminta dan tidak perlu mengunggah dataset.
 
 ## Alur aplikasi
 
 - **Ringkasan:** status sesi terakhir, gambaran dataset, prioritas membaca metrik, dan perbandingan model.
 - **Cek risiko:** input fitur, pilihan algoritma, skor model, dan langkah lanjutan.
-- **Evaluasi model:** AUC, akurasi, recall, spesifisitas, presisi, F1, serta matriks kebingungan.
+- **Evaluasi model:** perbandingan ketepatan model dan jumlah tebakan benar atau keliru.
 - **Panduan:** arti fitur, penanganan nilai kosong, privasi sesi, dan batas penggunaan.
 
 ## Metode
@@ -35,7 +35,7 @@ UI dapat dibuka tanpa dataset dan tidak mengunduh atau menyertakan data secara o
 
 Dataset Pima Indians Diabetes berisi 768 catatan historis perempuan berusia 21 tahun ke atas dari kelompok Pima. Fitur yang digunakan adalah pregnancies, glucose, blood pressure, skin thickness, insulin, BMI, diabetes pedigree function, age, dengan Outcome sebagai label.
 
-Contoh sumber CSV untuk mencoba pelatihan: [Brownlee, Pima Indians Diabetes dataset mirror](https://raw.githubusercontent.com/jbrownlee/Datasets/master/pima-indians-diabetes.data.csv). Metadata mirror mencatat sumber pemilik asli NIDDK, 768 baris, serta batas usia dan kelompok peserta: [berkas deskripsi dataset](https://github.com/jbrownlee/Datasets/blob/master/pima-indians-diabetes.names). Penelitian awal dirujuk sebagai Smith et al. (1988), “Using the ADAP learning algorithm to forecast the onset of diabetes mellitus.” Verifikasi status lisensi dataset sebelum redistribusi di luar penggunaan pendidikan.
+Contoh sumber CSV yang dapat dipilih pengelola untuk data latihan: [Brownlee, Pima Indians Diabetes dataset mirror](https://raw.githubusercontent.com/jbrownlee/Datasets/master/pima-indians-diabetes.data.csv). Metadata mirror mencatat sumber pemilik asli NIDDK, 768 baris, serta batas usia dan kelompok peserta: [berkas deskripsi dataset](https://github.com/jbrownlee/Datasets/blob/master/pima-indians-diabetes.names). Penelitian awal dirujuk sebagai Smith et al. (1988), “Using the ADAP learning algorithm to forecast the onset of diabetes mellitus.” Verifikasi status lisensi dataset sebelum redistribusi di luar penggunaan pendidikan.
 
 Dataset lama dan terbatas tersebut tidak mewakili populasi Indonesia secara umum. Aplikasi ini hanya untuk demonstrasi pembelajaran, bukan skrining klinis, diagnosis, atau saran perawatan. Skor tidak boleh menjadi dasar untuk memulai, mengubah, atau menghentikan pengobatan. Data yang dimasukkan hanya disimpan di memori sesi Streamlit dan tidak ditulis aplikasi ke file atau basis data.
 
