@@ -35,7 +35,8 @@ Perubahan yang dipush ke branch tersebut akan memicu pembaruan aplikasi. Jika de
 - **Ringkasan:** status model dan cara memulai.
 - **Cek risiko:** pengguna memasukkan informasi yang diketahui tanpa mengunggah dataset.
 - **Panduan:** arti input dan batas hasil.
-- Data kosong ditangani pipeline model yang sama dengan pipeline saat pelatihan. Kategori `unknown` tetap dianggap sebagai kategori tersendiri.
+- HbA1c, glukosa darah, dan BMI boleh dikosongkan jika tidak diketahui. Model tetap berjalan dan mengisi nilai numerik kosong dengan median yang dipelajari saat pelatihan. Usia tetap perlu diisi.
+- Kategori `unknown` tetap dianggap sebagai kategori tersendiri.
 
 ## Kolom yang diminta
 
@@ -49,8 +50,8 @@ Perubahan yang dipush ke branch tersebut akan memicu pembaruan aplikasi. Jika de
 | `heart_disease` | Ya, tidak, atau tidak diketahui |
 | `smoking_history` | unknown, never, past, atau current |
 | `bmi` | kg/m²; dapat dikosongkan |
-| `hba1c_level` | Nilai pada hasil pemeriksaan; dapat dikosongkan |
-| `blood_glucose_level` | mg/dL; dapat dikosongkan |
+| `hba1c_level` | Nilai pada hasil pemeriksaan; boleh dikosongkan |
+| `blood_glucose_level` | mg/dL; boleh dikosongkan |
 
 ## Batas penggunaan
 

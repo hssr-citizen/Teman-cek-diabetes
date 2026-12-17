@@ -237,7 +237,7 @@ def page_prediction(model_available: bool) -> None:
                         help=spec["help"],
                     )
 
-        st.caption("Isi usia dan minimal satu hasil pemeriksaan: glukosa darah atau HbA1c.")
+        st.caption("Isi usia. HbA1c dan kadar glukosa darah boleh dikosongkan jika tidak diketahui.")
         submitted = st.form_submit_button(
             "Hitung skor model",
             type="primary",
@@ -248,8 +248,6 @@ def page_prediction(model_available: bool) -> None:
     if submitted:
         if entered["age"] is None:
             st.error("Isi usia agar model dapat menghitung skor.")
-        elif entered["blood_glucose_level"] is None and entered["hba1c_level"] is None:
-            st.error("Isi kadar glukosa darah atau HbA1c agar model dapat menghitung skor.")
         else:
             try:
                 model_package = load_model_package(str(MODEL_FILE), MODEL_FILE.stat().st_mtime)
