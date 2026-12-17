@@ -34,26 +34,27 @@ Perubahan yang dipush ke branch tersebut akan memicu pembaruan aplikasi. Jika de
 
 ## Mengaktifkan AI assist
 
-Bagian AI assist meminta OpenAI membuat penjelasan umum tentang arti skor model. Pertanyaan umum itu tidak menyertakan skor hasil pengguna, nama model yang dipakai, atau informasi input kesehatan. Aplikasi menampilkan penjelasan umum tersebut di dekat skor yang tetap berada di aplikasi. Satu jawaban umum disimpan sementara dan digunakan bersama untuk mengurangi pemanggilan API berulang.
+Bagian AI assist meminta Cloudflare Workers AI membuat penjelasan umum tentang arti skor model. Pertanyaan umum itu tidak menyertakan skor hasil pengguna, nama model yang dipakai, atau informasi input kesehatan. Aplikasi menampilkan penjelasan umum tersebut di dekat skor yang tetap berada di aplikasi. Satu jawaban umum disimpan sementara dan digunakan bersama untuk mengurangi pemanggilan API berulang.
 
-1. Buat API key di [OpenAI API](https://platform.openai.com/api-keys).
+1. Buat akun gratis di [Cloudflare](https://dash.cloudflare.com/) dan buka **Workers AI → Use REST API** untuk membuat token Workers AI serta menyalin Account ID. Token memerlukan izin Workers AI.
 2. Buka aplikasi di Streamlit Community Cloud, pilih **Manage app → Settings → Secrets**, lalu tambahkan:
 
    ```toml
-   OPENAI_API_KEY = "API_KEY_ANDA"
-   OPENAI_MODEL = "gpt-6-luna"
+   CLOUDFLARE_ACCOUNT_ID = "ACCOUNT_ID_ANDA"
+   CLOUDFLARE_API_TOKEN = "TOKEN_ANDA"
+   CLOUDFLARE_MODEL = "@cf/google/gemma-4-26b-a4b-it"
    ```
 
 3. Simpan Secrets. Kembali ke hasil skor, centang persetujuan penggunaan AI, lalu pilih **Buat penjelasan umum dengan AI**.
 
-Kunci API hanya disimpan di Secrets, bukan di kode atau GitHub. Untuk penggunaan lokal, simpan nilai yang sama di `.streamlit/secrets.toml`; file tersebut sudah dikecualikan dari Git. Tanpa kunci, penjelasan dasar tetap muncul dan AI assist memberi tahu bahwa pengelola belum mengaktifkannya. Pengguna selalu dapat memilih untuk tidak memakai layanan AI. Penggunaan OpenAI API ditagih terpisah dari langganan ChatGPT dan mengikuti kuota serta harga akun API. Jawaban umum yang sama digunakan bersama selama cache aplikasi masih tersedia; proses aplikasi yang dimulai ulang dapat meminta jawaban baru. Untuk pengguna di bawah 18 tahun, perlu izin orang tua/wali.
+Token hanya disimpan di Secrets, bukan di kode atau GitHub. Untuk penggunaan lokal, simpan nilai yang sama di `.streamlit/secrets.toml`; file tersebut sudah dikecualikan dari Git. Tanpa token, penjelasan dasar tetap muncul dan AI assist memberi tahu bahwa pengelola belum mengaktifkannya. Workers AI memberi kuota gratis 10.000 Neurons per hari; jika batas tercapai, permintaan berhenti hingga kuota reset. Jawaban umum yang sama digunakan bersama selama cache aplikasi tersedia; proses aplikasi yang dimulai ulang dapat meminta jawaban baru. Cloudflare menyatakan permintaan inference standar tidak disimpan setelah diproses dan tidak digunakan untuk melatih model.
 
 ## Fitur aplikasi
 
 - **Ringkasan:** status model dan cara memulai.
 - **Cek risiko:** pengguna memasukkan informasi yang diketahui tanpa mengunggah dataset.
 - **Panduan:** arti input dan batas hasil.
-- **AI assist:** penjelasan umum opsional dari OpenAI; skor dan data kesehatan pengguna tidak dikirim ke layanan AI.
+- **AI assist:** penjelasan umum opsional dari Cloudflare Workers AI; skor dan data kesehatan pengguna tidak dikirim ke layanan AI.
 - HbA1c, glukosa darah, dan BMI boleh dikosongkan jika tidak diketahui. Model tetap berjalan dan mengisi nilai numerik kosong dengan median yang dipelajari saat pelatihan. Usia tetap perlu diisi.
 - Kategori `unknown` tetap dianggap sebagai kategori tersendiri.
 

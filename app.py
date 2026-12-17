@@ -9,9 +9,9 @@ import streamlit as st
 
 from ai_assist import (
     AIExplanationError,
-    explain_general_score_with_openai,
-    openai_is_configured,
-    openai_model_name,
+    cloudflare_is_configured,
+    cloudflare_model_name,
+    explain_general_score_with_cloudflare,
 )
 
 from app_config import (
@@ -108,12 +108,12 @@ def render_ai_assist(result: dict) -> None:
         )
         st.markdown("#### AI assist")
         st.caption(
-            "AI akan menjelaskan makna umum skor model. Pertanyaan umum dikirim ke OpenAI; "
+            "AI akan menjelaskan makna umum skor model. Pertanyaan umum dikirim ke Cloudflare Workers AI; "
             "angka skor, nama model, dan informasi yang Anda isi tidak dikirim. Penggunaan API "
-            "dapat dikenai biaya pada akun pengelola."
+            "menggunakan jatah gratis harian Cloudflare."
         )
 
-        if not openai_is_configured():
+        if not cloudflare_is_configured():
             st.info(
                 "AI assist belum diaktifkan oleh pengelola. Penjelasan dasar di atas tetap dapat "
                 "digunakan."
@@ -134,7 +134,7 @@ def render_ai_assist(result: dict) -> None:
         ):
             try:
                 with st.spinner("AI sedang menyiapkan penjelasan…"):
-                    explanation = cached_general_score_explanation(openai_model_name())
+                    explanation = cached_general_score_explanation(cloudflare_model_name())
                 st.session_state.latest_result = {
                     **result,
                     "ai_explanation": explanation,
@@ -155,7 +155,7 @@ def render_ai_assist(result: dict) -> None:
 @st.cache_data(show_spinner=False, max_entries=1)
 def cached_general_score_explanation(model: str) -> str:
     """Reuse one generic explanation across visitors to limit API usage."""
-    return explain_general_score_with_openai(model)
+    return explain_general_score_with_cloudflare(model)
 
 
 def rolling_value(value: str, delay_ms: int) -> str:
