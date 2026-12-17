@@ -28,6 +28,11 @@ ROOT = Path(__file__).resolve().parent
 STYLE_PATH = ROOT / "assets" / "style.css"
 MODEL_FILE = ROOT / "model_diabetes_terpilih.joblib"
 PAGES = ["Ringkasan", "Cek risiko", "Panduan"]
+AI_EXPLANATION_VERSION = "v2"
+AI_DISCLAIMER = (
+    "AI dapat keliru. Penjelasan ini bukan diagnosis atau saran pengobatan; "
+    "bicarakan hasil pemeriksaan dengan tenaga kesehatan."
+)
 PAGE_KEYS = {
     "Ringkasan": "ringkasan",
     "Cek risiko": "cek_risiko",
@@ -79,81 +84,76 @@ def render_risk_result(result: dict) -> None:
     score = float(result["score"])
     score_text = f"{score:.0%}"
     st.markdown(
-        f'<section class="result-card"><div><div class="eyebrow">HASIL ANDA</div>'
-        f'<h2>Skor prediksi model</h2><p>Angka ini adalah keluaran model, bukan persentase risiko medis atau diagnosis. '
-        f'Keandalannya sebagai probabilitas perlu diperiksa terlebih dahulu.</p>'
-        f'<div class="result-model">Model: {result["model_label"]}</div></div>'
+        f'<section class="result-card"><div><h2>Skor prediksi</h2></div>'
         f'<div class="score-number"><span class="sr-only">{html.escape(score_text)}</span>'
         f'{rolling_value(score_text, 0)}</div></section>',
         unsafe_allow_html=True,
-    )
-    st.info(
-        "Langkah berikutnya: bila Anda khawatir atau memiliki faktor risiko, bicarakan hasil ini "
-        "dengan tenaga kesehatan dan tanyakan pemeriksaan gula darah yang sesuai. Jangan mengubah "
-        "obat atau perawatan berdasarkan skor aplikasi."
     )
     render_ai_assist(result)
 
 
 def render_ai_assist(result: dict) -> None:
     score = float(result["score"])
+    features = result.get("features") or {}
+    explanation = (
+        result.get("ai_explanation")
+        if result.get("ai_explanation_version") == AI_EXPLANATION_VERSION
+        else None
+    )
 
     with st.container(border=True):
-        st.markdown("#### Arti skor ini")
+        st.markdown("#### Penjelasan umum dari AI")
         st.write(
             f"Skor **{score:.0%}** adalah keluaran model untuk kelas diabetes. "
-            "Angka ini bukan berarti peluang pribadi Anda terkena diabetes sebesar angka tersebut. "
-            "Model belum dipastikan terkalibrasi sebagai probabilitas medis dan tidak dapat "
-            "menentukan diagnosis."
+            f"Angka ini bukan berarti kemungkinan pribadi Anda mengalami diabetes sebesar {score:.0%}; "
+            "kalibrasi model belum dipastikan dan angka ini tidak dapat menentukan diagnosis."
         )
-        st.markdown("#### AI assist")
-        st.caption(
-            "AI akan menjelaskan makna umum skor model. Pertanyaan umum dikirim ke Cloudflare Workers AI; "
-            "angka skor, nama model, dan informasi yang Anda isi tidak dikirim. Penggunaan API "
-            "menggunakan jatah gratis harian Cloudflare."
-        )
-
-        if not cloudflare_is_configured():
-            st.info(
-                "AI assist belum diaktifkan oleh pengelola. Penjelasan dasar di atas tetap dapat "
-                "digunakan."
+        if features.get("smoking_history") == "current":
+            st.write(
+                "Anda memilih bahwa saat ini merokok. Mengurangi atau berhenti merokok dapat "
+                "bermanfaat bagi kesehatan; tenaga kesehatan dapat membantu mencari dukungan."
             )
-            return
-
-        minor_permission = st.checkbox(
-            "Saya berusia 18 tahun atau lebih, atau menggunakan AI ini dengan izin orang tua/wali.",
-            key="ai_assist_age_permission",
-        )
-        if st.button(
-            "Buat penjelasan umum dengan AI",
-            key="explain_score_with_ai",
-            icon=":material/auto_awesome:",
-            type="secondary",
-            width="stretch",
-            disabled=bool(result.get("ai_explanation")) or not minor_permission,
-        ):
-            try:
-                with st.spinner("AI sedang menyiapkan penjelasan…"):
-                    explanation = cached_general_score_explanation(cloudflare_model_name())
-                st.session_state.latest_result = {
-                    **result,
-                    "ai_explanation": explanation,
-                }
-                result = st.session_state.latest_result
-            except AIExplanationError as exc:
-                st.error(str(exc), title="Penjelasan AI belum tersedia")
-
-        if explanation := result.get("ai_explanation"):
-            st.markdown("**Penjelasan dari AI**")
+        if explanation:
             st.markdown(explanation)
-            st.caption(
-                "AI dapat keliru. Penjelasan ini bukan diagnosis atau saran pengobatan; "
-                "bicarakan hasil pemeriksaan dengan tenaga kesehatan."
-            )
+
+        if not explanation:
+            if not cloudflare_is_configured():
+                st.info("Penjelasan AI belum diaktifkan. Pengelola perlu menyiapkan layanan AI.")
+            else:
+                st.caption(
+                    "AI hanya menerima pertanyaan umum; skor dan data yang Anda isi tetap di aplikasi."
+                )
+                minor_permission = st.checkbox(
+                    "Saya berusia 18 tahun atau lebih, atau memakai AI dengan izin orang tua/wali.",
+                    key="ai_assist_age_permission",
+                )
+                if st.button(
+                    "Tampilkan penjelasan AI",
+                    key="explain_score_with_ai",
+                    icon=":material/auto_awesome:",
+                    type="secondary",
+                    width="stretch",
+                    disabled=not minor_permission,
+                ):
+                    try:
+                        with st.spinner("AI sedang menyiapkan penjelasan…"):
+                            explanation = cached_general_score_explanation(
+                                cloudflare_model_name(), AI_EXPLANATION_VERSION
+                            )
+                        st.session_state.latest_result = {
+                            **result,
+                            "ai_explanation": explanation,
+                            "ai_explanation_version": AI_EXPLANATION_VERSION,
+                        }
+                        st.markdown(explanation)
+                    except AIExplanationError as exc:
+                        st.error(str(exc), title="Penjelasan AI belum tersedia")
+
+        st.info(AI_DISCLAIMER, icon=":material/medical_information:")
 
 
 @st.cache_data(show_spinner=False, max_entries=1)
-def cached_general_score_explanation(model: str) -> str:
+def cached_general_score_explanation(model: str, version: str) -> str:
     """Reuse one generic explanation across visitors to limit API usage."""
     return explain_general_score_with_cloudflare(model)
 
@@ -192,13 +192,6 @@ def page_dashboard(model_available: bool) -> None:
 
     if latest:
         render_risk_result(latest)
-        st.markdown("#### Prioritas Anda")
-        st.markdown(
-            '<div class="priority-row"><span class="priority-number">01</span>'
-            '<div><b>Tinjau skor bersama tenaga kesehatan</b><p>Skor model belum menggantikan pemeriksaan dan penilaian klinis.</p></div>'
-            '<span class="status-tag">Langkah lanjutan</span></div>',
-            unsafe_allow_html=True,
-        )
         st.button(
             "Cek kembali dengan data baru",
             type="primary",
@@ -233,11 +226,12 @@ def page_dashboard(model_available: bool) -> None:
             args=("Cek risiko",),
         )
 
-    st.markdown(
-        '<div class="notice"><b>Perlu diingat</b><br>Skor aplikasi bukan diagnosis dan tidak menggantikan pemeriksaan tenaga kesehatan. '
-        'Bila khawatir dengan kesehatan Anda, bicarakan langkah selanjutnya dengan tenaga kesehatan.</div>',
-        unsafe_allow_html=True,
-    )
+    if not latest:
+        st.markdown(
+            '<div class="notice"><b>Perlu diingat</b><br>Skor aplikasi bukan diagnosis dan tidak menggantikan pemeriksaan tenaga kesehatan. '
+            'Bila khawatir dengan kesehatan Anda, bicarakan langkah selanjutnya dengan tenaga kesehatan.</div>',
+            unsafe_allow_html=True,
+        )
 
 
 def page_prediction(model_available: bool) -> None:
@@ -255,6 +249,49 @@ def page_prediction(model_available: bool) -> None:
     st.caption("Nilai yang tidak diketahui boleh dikosongkan. Skor ini hanya keluaran model.")
     if not model_available:
         st.warning("Form aktif setelah pengelola menambahkan model terlatih ke aplikasi.")
+
+    with st.expander("Hitung BMI sederhana", expanded=False):
+        st.caption(
+            "Masukkan berat dan tinggi badan. BMI dihitung dengan rumus berat (kg) ÷ tinggi (m)². "
+            "Kalkulator ini hanya menghitung angka BMI, bukan diagnosis."
+        )
+        bmi_columns = st.columns(2)
+        with bmi_columns[0]:
+            weight_kg = st.number_input(
+                "Berat badan (kg)",
+                min_value=0.0,
+                max_value=300.0,
+                value=0.0,
+                step=0.5,
+                key="bmi_calculator_weight",
+            )
+        with bmi_columns[1]:
+            height_cm = st.number_input(
+                "Tinggi badan (cm)",
+                min_value=0.0,
+                max_value=250.0,
+                value=0.0,
+                step=0.5,
+                key="bmi_calculator_height",
+            )
+        if st.button("Hitung BMI", key="calculate_bmi", type="secondary"):
+            if weight_kg <= 0 or height_cm <= 0:
+                st.error("Isi berat dan tinggi badan lebih dari nol.")
+            else:
+                calculated_bmi = round(weight_kg / ((height_cm / 100) ** 2), 1)
+                st.session_state.calculated_bmi = calculated_bmi
+                bmi_limits = FEATURE_SPECS["bmi"]
+                if bmi_limits["min"] <= calculated_bmi <= bmi_limits["max"]:
+                    st.session_state["risk_input_bmi"] = calculated_bmi
+                    st.success(
+                        f"BMI Anda **{calculated_bmi:.1f}**. Nilai sudah dimasukkan ke kolom BMI di bawah."
+                    )
+                else:
+                    st.session_state["risk_input_bmi"] = None
+                    st.warning(
+                        f"BMI terhitung **{calculated_bmi:.1f}**, di luar rentang masukan model "
+                        f"({bmi_limits['min']}–{bmi_limits['max']}). Angka ini tidak dimasukkan ke prediksi."
+                    )
 
     feature_order = [
         "gender",
@@ -297,16 +334,22 @@ def page_prediction(model_available: bool) -> None:
                     )
                 else:
                     spec = FEATURE_SPECS[feature]
-                    entered[feature] = st.number_input(
-                        label,
-                        min_value=spec["min"],
-                        max_value=spec["max"],
-                        value=None,
-                        step=spec["step"],
-                        format=spec["format"],
-                        placeholder="Kosongkan jika tidak tahu",
-                        help=spec["help"],
-                    )
+                    number_input_args = {
+                        "label": label,
+                        "min_value": spec["min"],
+                        "max_value": spec["max"],
+                        "step": spec["step"],
+                        "format": spec["format"],
+                        "placeholder": "Kosongkan jika tidak tahu",
+                        "help": spec["help"],
+                    }
+                    if feature == "bmi":
+                        number_input_args["key"] = "risk_input_bmi"
+                        if "risk_input_bmi" not in st.session_state:
+                            number_input_args["value"] = None
+                    else:
+                        number_input_args["value"] = None
+                    entered[feature] = st.number_input(**number_input_args)
 
         st.caption("Isi usia. HbA1c dan kadar glukosa darah boleh dikosongkan jika tidak diketahui.")
         submitted = st.form_submit_button(
@@ -352,7 +395,6 @@ def page_prediction(model_available: bool) -> None:
 
     result = st.session_state.get("latest_result")
     if result:
-        st.markdown("#### Hasil terbaru")
         render_risk_result(result)
         st.button(
             "Kembali ke ringkasan",

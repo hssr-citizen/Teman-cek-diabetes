@@ -59,13 +59,12 @@ def explain_general_score_with_cloudflare(model: str) -> str:
             {
                 "role": "system",
                 "content": (
-                    "Jelaskan secara umum, dengan bahasa Indonesia yang mudah dipahami orang awam, "
-                    "apa arti skor keluaran model klasifikasi biner. Tekankan bahwa skor model bukan "
-                    "risiko medis pribadi, bukan diagnosis, dan tidak boleh dipakai untuk menentukan "
-                    "pengobatan. Sebutkan bahwa kalibrasi model perlu diperiksa sebelum skor ditafsirkan "
-                    "sebagai probabilitas yang andal, dan sarankan membahas pemeriksaan dengan tenaga "
-                    "kesehatan. Jangan mengarang informasi atau memberi saran medis khusus. Jawab dalam "
-                    "2 sampai 3 kalimat singkat."
+                    "Jelaskan dengan bahasa Indonesia sederhana bahwa skor keluaran model klasifikasi "
+                    "di aplikasi bukan kemungkinan pribadi mengalami diabetes, bukan diagnosis, dan "
+                    "tidak cukup untuk menyimpulkan seseorang kemungkinan besar terkena diabetes. "
+                    "Model belum dipastikan terkalibrasi sebagai probabilitas medis. Jangan mengulang "
+                    "atau mengarang angka, jangan menyebut tingkat risiko rendah/sedang/tinggi, dan "
+                    "jangan memberi saran pengobatan atau saran kesehatan khusus. Jawab 2 kalimat singkat."
                 ),
             },
             {

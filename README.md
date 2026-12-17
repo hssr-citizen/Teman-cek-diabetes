@@ -34,7 +34,7 @@ Perubahan yang dipush ke branch tersebut akan memicu pembaruan aplikasi. Jika de
 
 ## Mengaktifkan AI assist
 
-Bagian AI assist meminta Cloudflare Workers AI membuat penjelasan umum tentang arti skor model. Pertanyaan umum itu tidak menyertakan skor hasil pengguna, nama model yang dipakai, atau informasi input kesehatan. Aplikasi menampilkan penjelasan umum tersebut di dekat skor yang tetap berada di aplikasi. Satu jawaban umum disimpan sementara dan digunakan bersama untuk mengurangi pemanggilan API berulang.
+Bagian AI assist meminta Cloudflare Workers AI membuat penjelasan umum tentang arti skor model. Pertanyaan umum itu tidak menyertakan skor hasil pengguna, nama model yang dipakai, atau informasi input kesehatan. Aplikasi mengaitkan jawaban umum dengan angka skor secara lokal. Satu jawaban umum disimpan sementara dan digunakan bersama untuk mengurangi pemanggilan API berulang. Setiap sesi penjelasan menampilkan disclaimer bahwa AI dapat keliru dan bukan diagnosis atau saran pengobatan.
 
 1. Buat akun gratis di [Cloudflare](https://dash.cloudflare.com/) dan buka **Workers AI → Use REST API** untuk membuat token Workers AI serta menyalin Account ID. Token memerlukan izin Workers AI.
 2. Buka aplikasi di Streamlit Community Cloud, pilih **Manage app → Settings → Secrets**, lalu tambahkan:
@@ -52,7 +52,7 @@ Token hanya disimpan di Secrets, bukan di kode atau GitHub. Untuk penggunaan lok
 ## Fitur aplikasi
 
 - **Ringkasan:** status model dan cara memulai.
-- **Cek risiko:** pengguna memasukkan informasi yang diketahui tanpa mengunggah dataset.
+- **Cek risiko:** pengguna memasukkan informasi yang diketahui tanpa mengunggah dataset, serta menghitung BMI dari berat dan tinggi badan.
 - **Panduan:** arti input dan batas hasil.
 - **AI assist:** penjelasan umum opsional dari Cloudflare Workers AI; skor dan data kesehatan pengguna tidak dikirim ke layanan AI.
 - HbA1c, glukosa darah, dan BMI boleh dikosongkan jika tidak diketahui. Model tetap berjalan dan mengisi nilai numerik kosong dengan median yang dipelajari saat pelatihan. Usia tetap perlu diisi.
