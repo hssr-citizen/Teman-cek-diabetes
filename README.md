@@ -16,6 +16,12 @@ Jalankan perintah dengan `python.exe` dari `.venv` agar pustaka terpasang dan ap
 
 UI dapat dibuka tanpa dataset dan tidak mengunduh atau menyertakan data secara otomatis. Tim pengelola dapat menambahkan file `data/diabetes.csv` untuk mengaktifkan prediksi. Pengguna cukup mengisi informasi yang diminta dan tidak perlu mengunggah dataset.
 
+## Notebook Google Colab
+
+- [Buka notebook di Google Colab](https://colab.research.google.com/github/hssr-citizen/Teman-cek-diabetes/blob/main/notebook_klasifikasi_diabetes.ipynb).
+- Dari VS Code, jalankan `python buka_notebook_colab.py` untuk membuka notebook di browser. Pelatihan tetap berjalan pada runtime Google Colab.
+- Jika diminta, unggah `diabetes_clean.csv` ke sesi Colab. Runtime Colab tidak dapat membaca langsung file dari folder lokal `C:\Tugas`.
+
 ## Alur aplikasi
 
 - **Ringkasan:** status aplikasi, hasil terbaru di sesi ini, dan langkah berikutnya.
