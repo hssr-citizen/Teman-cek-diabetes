@@ -2,6 +2,16 @@
 
 Aplikasi edukasi berbasis Streamlit untuk menampilkan **skor prediksi model** dari informasi kesehatan yang diisi pengguna. Model dilatih di Google Colab menggunakan dataset yang dikelola pengembang dan membandingkan Logistic Regression, Random Forest, serta XGBoost bila tersedia.
 
+## Melatih model terkalibrasi di Colab
+
+Kalibrasi sudah disiapkan di notebook. Setiap kali model ingin diperbarui:
+
+1. Buka notebook Colab pada bagian akhir README ini, unggah CSV yang dikelola pengembang, lalu jalankan semua sel dari atas ke bawah.
+2. Periksa reliability diagram serta tabel Brier score dan log loss sebelum/sesudah kalibrasi. Angka metrik dibuat dari CSV Anda; notebook tidak mengisi hasil contoh. Brier score dan log loss yang lebih kecil membantu membandingkan prediksi pada data uji, tetapi tidak membuktikan keamanan atau ketepatan klinis.
+3. Unduh `model_diabetes_terpilih.joblib` yang baru dan ganti file model di repositori proyek. Setelah perubahan model diunggah ke branch `main`, Streamlit Community Cloud akan membangun ulang aplikasi.
+
+Notebook memakai kalibrasi sigmoid di dalam validasi silang data latih. Data uji tetap terpisah dari proses melatih kalibrator. Angka tetap merupakan estimasi model, bukan peluang pasti untuk satu orang; sebelum dipakai sebagai alat skrining nyata, model juga perlu diuji pada data independen yang mewakili pengguna dan ditinjau tenaga kesehatan.
+
 ## Setelah model diunduh dari Colab
 
 1. Salin `model_diabetes_terpilih.joblib` ke folder utama proyek ini, sejajar dengan `app.py`.
@@ -45,7 +55,7 @@ Bagian AI assist meminta Cloudflare Workers AI membuat penjelasan umum tentang a
    CLOUDFLARE_MODEL = "@cf/google/gemma-4-26b-a4b-it"
    ```
 
-3. Simpan Secrets. Kembali ke hasil skor, centang persetujuan penggunaan AI, lalu pilih **Buat penjelasan umum dengan AI**.
+3. Simpan Secrets. Setelah pengguna menghitung skor, aplikasi akan memuat penjelasan umum AI secara otomatis. Skor dan informasi kesehatan pengguna tidak dikirim ke Cloudflare.
 
 Token hanya disimpan di Secrets, bukan di kode atau GitHub. Untuk penggunaan lokal, simpan nilai yang sama di `.streamlit/secrets.toml`; file tersebut sudah dikecualikan dari Git. Tanpa token, penjelasan dasar tetap muncul dan AI assist memberi tahu bahwa pengelola belum mengaktifkannya. Workers AI memberi kuota gratis 10.000 Neurons per hari; jika batas tercapai, permintaan berhenti hingga kuota reset. Jawaban umum yang sama digunakan bersama selama cache aplikasi tersedia; proses aplikasi yang dimulai ulang dapat meminta jawaban baru. Cloudflare menyatakan permintaan inference standar tidak disimpan setelah diproses dan tidak digunakan untuk melatih model.
 
