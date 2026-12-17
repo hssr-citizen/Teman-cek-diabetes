@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent
 STYLE_PATH = ROOT / "assets" / "style.css"
 MODEL_FILE = ROOT / "model_diabetes_terpilih.joblib"
 PAGES = ["Ringkasan", "Cek risiko", "Panduan"]
-AI_EXPLANATION_VERSION = "v3"
+AI_EXPLANATION_VERSION = "v4"
 AI_DISCLAIMER = (
     "AI dapat keliru. Penjelasan ini bukan diagnosis atau saran pengobatan; "
     "bicarakan hasil pemeriksaan dengan tenaga kesehatan."

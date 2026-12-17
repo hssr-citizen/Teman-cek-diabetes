@@ -12,6 +12,8 @@ Kalibrasi sudah disiapkan di notebook. Setiap kali model ingin diperbarui:
 
 Notebook memakai kalibrasi sigmoid di dalam validasi silang data latih. Data uji tetap terpisah dari proses melatih kalibrator. Angka tetap merupakan estimasi model, bukan peluang pasti untuk satu orang; sebelum dipakai sebagai alat skrining nyata, model juga perlu diuji pada data independen yang mewakili pengguna dan ditinjau tenaga kesehatan.
 
+Aplikasi saat ini memakai kembali model sebelum kalibrasi agar skor kembali ke keluaran versi sebelumnya. Karena itu angka seperti 44% adalah skor mentah model dan **bukan** peluang pribadi mengalami diabetes sebesar 44%. Jika file model hasil Colab yang sudah dikalibrasi dipasang lagi, skornya dapat berubah meskipun masukannya sama.
+
 ## Setelah model diunduh dari Colab
 
 1. Salin `model_diabetes_terpilih.joblib` ke folder utama proyek ini, sejajar dengan `app.py`.
@@ -85,7 +87,7 @@ Token hanya disimpan di Secrets, bukan di kode atau GitHub. Untuk penggunaan lok
 
 ## Batas penggunaan
 
-Angka yang ditampilkan adalah **skor prediksi model**, bukan kepastian atau diagnosis. Kalibrasi sudah diperiksa pada data uji proyek, tetapi belum membuktikan bahwa angka itu berlaku untuk setiap orang atau populasi lain; pengujian pada data independen tetap diperlukan. Dataset dan model hanya untuk edukasi atau skrining awal. Bicarakan hasil dengan tenaga kesehatan. Aplikasi tidak memberi saran pengobatan. Nilai masukan hanya berada di memori sesi Streamlit dan tidak ditulis ke file atau basis data.
+Angka yang ditampilkan adalah **skor prediksi model**, bukan peluang pribadi atau diagnosis. Model yang sedang dipakai aplikasi belum dikalibrasi. Dataset dan model hanya untuk edukasi atau skrining awal. Bicarakan hasil dengan tenaga kesehatan. Aplikasi tidak memberi saran pengobatan. Nilai masukan hanya berada di memori sesi Streamlit dan tidak ditulis ke file atau basis data.
 
 ## Notebook Colab
 
