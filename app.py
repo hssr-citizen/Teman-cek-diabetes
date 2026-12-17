@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent
 STYLE_PATH = ROOT / "assets" / "style.css"
 MODEL_FILE = ROOT / "model_diabetes_terpilih.joblib"
 PAGES = ["Ringkasan", "Cek risiko", "Panduan"]
-AI_EXPLANATION_VERSION = "v4"
+AI_EXPLANATION_VERSION = "v2"
 AI_DISCLAIMER = (
     "AI dapat keliru. Penjelasan ini bukan diagnosis atau saran pengobatan; "
     "bicarakan hasil pemeriksaan dengan tenaga kesehatan."
@@ -95,7 +95,6 @@ def render_risk_result(result: dict) -> None:
 def render_ai_assist(result: dict) -> None:
     score = float(result["score"])
     features = result.get("features") or {}
-    calibration_method = result.get("calibration_method")
     explanation = (
         result.get("ai_explanation")
         if result.get("ai_explanation_version") == AI_EXPLANATION_VERSION
@@ -104,33 +103,11 @@ def render_ai_assist(result: dict) -> None:
 
     with st.container(border=True):
         st.markdown("#### Penjelasan umum dari AI")
-        if calibration_method:
-            if result.get("calibration_status") == "held_out_losses_improved":
-                st.write(
-                    f"Skor **{score:.0%}** adalah hasil prediksi model yang sudah dikalibrasi "
-                    f"dengan metode {calibration_method}. Kalibrasi diperiksa pada data uji proyek "
-                    "dan hasilnya membaik. Namun, angka ini bukan berarti kemungkinan pribadi Anda "
-                    "mengalami diabetes sebesar itu dan bukan diagnosis."
-                )
-            elif result.get("calibration_status") == "held_out_losses_not_both_improved":
-                st.write(
-                    f"Skor **{score:.0%}** adalah hasil model dengan kalibrasi {calibration_method}, "
-                    "tetapi pemeriksaan pada data uji belum menunjukkan hasil yang lebih baik. "
-                    "Angka ini bukan berarti kemungkinan pribadi Anda mengalami diabetes sebesar itu "
-                    "dan bukan diagnosis."
-                )
-            else:
-                st.write(
-                    f"Skor **{score:.0%}** adalah hasil model dengan kalibrasi {calibration_method}, "
-                    "tetapi catatan pemeriksaan kalibrasinya belum tersedia. Angka ini bukan berarti "
-                    "kemungkinan pribadi Anda mengalami diabetes sebesar itu dan bukan diagnosis."
-                )
-        else:
-            st.write(
-                f"Skor **{score:.0%}** adalah hasil prediksi model untuk kelas diabetes. File model "
-                "yang terpasang belum mencatat proses kalibrasi. Angka ini bukan berarti kemungkinan "
-                "pribadi Anda mengalami diabetes sebesar itu dan bukan diagnosis."
-            )
+        st.write(
+            f"Skor **{score:.0%}** adalah keluaran model untuk kelas diabetes. "
+            f"Angka ini bukan berarti kemungkinan pribadi Anda mengalami diabetes sebesar {score:.0%}; "
+            "kalibrasi model belum dipastikan dan angka ini tidak dapat menentukan diagnosis."
+        )
         if features.get("smoking_history") == "current":
             st.write(
                 "Anda memilih bahwa saat ini merokok. Mengurangi atau berhenti merokok dapat "
@@ -138,22 +115,39 @@ def render_ai_assist(result: dict) -> None:
             )
         if explanation:
             st.markdown(explanation)
-        elif not cloudflare_is_configured():
-            st.info("Penjelasan AI belum diaktifkan oleh pengelola.")
-        else:
-            try:
-                with st.spinner("AI sedang menyiapkan penjelasan…"):
-                    explanation = cached_general_score_explanation(
-                        cloudflare_model_name(), AI_EXPLANATION_VERSION
-                    )
-                st.session_state.latest_result = {
-                    **result,
-                    "ai_explanation": explanation,
-                    "ai_explanation_version": AI_EXPLANATION_VERSION,
-                }
-                st.markdown(explanation)
-            except AIExplanationError as exc:
-                st.error(str(exc), title="Penjelasan AI belum tersedia")
+
+        if not explanation:
+            if not cloudflare_is_configured():
+                st.info("Penjelasan AI belum diaktifkan. Pengelola perlu menyiapkan layanan AI.")
+            else:
+                st.caption(
+                    "AI hanya menerima pertanyaan umum; skor dan data yang Anda isi tetap di aplikasi."
+                )
+                minor_permission = st.checkbox(
+                    "Saya berusia 18 tahun atau lebih, atau memakai AI dengan izin orang tua/wali.",
+                    key="ai_assist_age_permission",
+                )
+                if st.button(
+                    "Tampilkan penjelasan AI",
+                    key="explain_score_with_ai",
+                    icon=":material/auto_awesome:",
+                    type="secondary",
+                    width="stretch",
+                    disabled=not minor_permission,
+                ):
+                    try:
+                        with st.spinner("AI sedang menyiapkan penjelasan…"):
+                            explanation = cached_general_score_explanation(
+                                cloudflare_model_name(), AI_EXPLANATION_VERSION
+                            )
+                        st.session_state.latest_result = {
+                            **result,
+                            "ai_explanation": explanation,
+                            "ai_explanation_version": AI_EXPLANATION_VERSION,
+                        }
+                        st.markdown(explanation)
+                    except AIExplanationError as exc:
+                        st.error(str(exc), title="Penjelasan AI belum tersedia")
 
         st.info(AI_DISCLAIMER, icon=":material/medical_information:")
 
@@ -392,9 +386,6 @@ def page_prediction(model_available: bool) -> None:
                 st.session_state.latest_result = {
                     "score": score,
                     "model_label": model_package.get("selected_model", "Model terlatih"),
-                    "calibration_method": model_package.get("calibration_method"),
-                    "calibration_metrics": model_package.get("calibration_metrics", {}),
-                    "calibration_status": model_package.get("calibration_status"),
                     "features": entered,
                 }
             except Exception as exc:
