@@ -8,6 +8,8 @@ Aplikasi edukasi berbasis Streamlit untuk menampilkan **skor prediksi model** da
 2. Jangan salin CSV latihan ke repositori. Aplikasi hanya memerlukan file model untuk membuat prediksi.
 3. Pastikan `requirements.txt` dan `model_diabetes_terpilih.joblib` ikut tersimpan di GitHub.
 
+Model yang disertakan dibuat dengan scikit-learn **1.6.1** dan XGBoost **3.4.1**. Versi ini dikunci di `requirements.txt` karena file model tersimpan bergantung pada versi pustaka tersebut. Jika model dilatih ulang dengan versi berbeda, samakan dependensi aplikasi dengan versi yang tercatat pada artefak baru.
+
 ## Menjalankan aplikasi di komputer
 
 Gunakan Python 3.10 atau lebih baru. Di PowerShell, buka folder proyek lalu jalankan:
