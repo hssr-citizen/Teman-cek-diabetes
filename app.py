@@ -7,6 +7,13 @@ import re
 import joblib
 import streamlit as st
 
+from ai_assist import (
+    AIExplanationError,
+    explain_general_score_with_openai,
+    openai_is_configured,
+    openai_model_name,
+)
+
 from app_config import (
     BINARY_FEATURES,
     BINARY_LABELS,
@@ -85,6 +92,70 @@ def render_risk_result(result: dict) -> None:
         "dengan tenaga kesehatan dan tanyakan pemeriksaan gula darah yang sesuai. Jangan mengubah "
         "obat atau perawatan berdasarkan skor aplikasi."
     )
+    render_ai_assist(result)
+
+
+def render_ai_assist(result: dict) -> None:
+    score = float(result["score"])
+
+    with st.container(border=True):
+        st.markdown("#### Arti skor ini")
+        st.write(
+            f"Skor **{score:.0%}** adalah keluaran model untuk kelas diabetes. "
+            "Angka ini bukan berarti peluang pribadi Anda terkena diabetes sebesar angka tersebut. "
+            "Model belum dipastikan terkalibrasi sebagai probabilitas medis dan tidak dapat "
+            "menentukan diagnosis."
+        )
+        st.markdown("#### AI assist")
+        st.caption(
+            "AI akan menjelaskan makna umum skor model. Pertanyaan umum dikirim ke OpenAI; "
+            "angka skor, nama model, dan informasi yang Anda isi tidak dikirim. Penggunaan API "
+            "dapat dikenai biaya pada akun pengelola."
+        )
+
+        if not openai_is_configured():
+            st.info(
+                "AI assist belum diaktifkan oleh pengelola. Penjelasan dasar di atas tetap dapat "
+                "digunakan."
+            )
+            return
+
+        minor_permission = st.checkbox(
+            "Saya berusia 18 tahun atau lebih, atau menggunakan AI ini dengan izin orang tua/wali.",
+            key="ai_assist_age_permission",
+        )
+        if st.button(
+            "Buat penjelasan umum dengan AI",
+            key="explain_score_with_ai",
+            icon=":material/auto_awesome:",
+            type="secondary",
+            width="stretch",
+            disabled=bool(result.get("ai_explanation")) or not minor_permission,
+        ):
+            try:
+                with st.spinner("AI sedang menyiapkan penjelasan…"):
+                    explanation = cached_general_score_explanation(openai_model_name())
+                st.session_state.latest_result = {
+                    **result,
+                    "ai_explanation": explanation,
+                }
+                result = st.session_state.latest_result
+            except AIExplanationError as exc:
+                st.error(str(exc), title="Penjelasan AI belum tersedia")
+
+        if explanation := result.get("ai_explanation"):
+            st.markdown("**Penjelasan dari AI**")
+            st.markdown(explanation)
+            st.caption(
+                "AI dapat keliru. Penjelasan ini bukan diagnosis atau saran pengobatan; "
+                "bicarakan hasil pemeriksaan dengan tenaga kesehatan."
+            )
+
+
+@st.cache_data(show_spinner=False, max_entries=1)
+def cached_general_score_explanation(model: str) -> str:
+    """Reuse one generic explanation across visitors to limit API usage."""
+    return explain_general_score_with_openai(model)
 
 
 def rolling_value(value: str, delay_ms: int) -> str:
