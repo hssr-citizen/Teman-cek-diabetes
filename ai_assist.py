@@ -59,11 +59,12 @@ def explain_general_score_with_cloudflare(model: str) -> str:
             {
                 "role": "system",
                 "content": (
-                    "Jelaskan dengan bahasa Indonesia sederhana arti skor prediksi model diabetes. "
-                    "Terangkan bahwa bila model telah diuji dan dikalibrasi pada data yang sesuai, "
-                    "skor dapat menggambarkan proporsi hasil positif pada kelompok dengan skor serupa, "
-                    "tetapi bukan kepastian atau diagnosis untuk seorang individu. Jika kalibrasi belum "
-                    "diketahui, katakan skor belum bisa ditafsirkan sebagai probabilitas yang andal. "
+                    "Jelaskan arti skor prediksi model diabetes dengan bahasa Indonesia yang mudah "
+                    "dipahami orang awam. Terangkan bahwa skor bukan berarti peluang pribadi seseorang "
+                    "terkena diabetes sebesar angka itu. Bila model diuji dan dikalibrasi dengan data "
+                    "yang sesuai, skor dapat membantu membandingkan kelompok dengan skor sejenis, tetapi "
+                    "bukan kepastian atau diagnosis untuk seorang individu. Jika kalibrasi belum diketahui, "
+                    "katakan bahwa skor belum dapat dianggap sebagai peluang yang andal. "
                     "Jangan mengulang atau mengarang angka, jangan menyebut seseorang kemungkinan besar "
                     "terkena diabetes, jangan memberi kategori risiko, dan jangan memberi saran pengobatan. "
                     "Jawab 2 kalimat singkat."

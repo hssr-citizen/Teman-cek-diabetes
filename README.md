@@ -85,7 +85,7 @@ Token hanya disimpan di Secrets, bukan di kode atau GitHub. Untuk penggunaan lok
 
 ## Batas penggunaan
 
-Angka yang ditampilkan adalah **skor prediksi model**, bukan persentase risiko medis atau diagnosis. Kalibrasi perlu dinilai sebelum angka ditafsirkan sebagai probabilitas yang andal. Dataset dan model hanya untuk edukasi atau skrining awal; bicarakan hasil dengan tenaga kesehatan. Aplikasi tidak memberi saran pengobatan. Nilai masukan hanya berada di memori sesi Streamlit dan tidak ditulis ke file atau basis data.
+Angka yang ditampilkan adalah **skor prediksi model**, bukan kepastian atau diagnosis. Kalibrasi sudah diperiksa pada data uji proyek, tetapi belum membuktikan bahwa angka itu berlaku untuk setiap orang atau populasi lain; pengujian pada data independen tetap diperlukan. Dataset dan model hanya untuk edukasi atau skrining awal. Bicarakan hasil dengan tenaga kesehatan. Aplikasi tidak memberi saran pengobatan. Nilai masukan hanya berada di memori sesi Streamlit dan tidak ditulis ke file atau basis data.
 
 ## Notebook Colab
 

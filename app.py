@@ -107,28 +107,29 @@ def render_ai_assist(result: dict) -> None:
         if calibration_method:
             if result.get("calibration_status") == "held_out_losses_improved":
                 st.write(
-                    f"Skor **{score:.0%}** adalah keluaran model setelah kalibrasi {calibration_method}. "
-                    "Pada pengujian internal, hasil kalibrasi membaik menurut dua ukuran perbandingan. "
-                    "Ini belum membuktikan bahwa angka tersebut adalah peluang pribadi atau berlaku "
-                    "untuk semua orang."
+                    f"Skor **{score:.0%}** adalah hasil prediksi model yang sudah dikalibrasi "
+                    f"dengan metode {calibration_method}. Kalibrasi diperiksa pada data uji proyek "
+                    "dan hasilnya membaik. Namun, angka ini bukan berarti kemungkinan pribadi Anda "
+                    "mengalami diabetes sebesar itu dan bukan diagnosis."
                 )
             elif result.get("calibration_status") == "held_out_losses_not_both_improved":
                 st.write(
-                    f"Skor **{score:.0%}** keluar dari model dengan kalibrasi {calibration_method}, "
-                    "tetapi pemeriksaan pada data uji belum menunjukkan perbaikan pada kedua ukuran. "
-                    "Karena itu, jangan menafsirkan angka ini sebagai peluang pribadi yang andal."
+                    f"Skor **{score:.0%}** adalah hasil model dengan kalibrasi {calibration_method}, "
+                    "tetapi pemeriksaan pada data uji belum menunjukkan hasil yang lebih baik. "
+                    "Angka ini bukan berarti kemungkinan pribadi Anda mengalami diabetes sebesar itu "
+                    "dan bukan diagnosis."
                 )
             else:
                 st.write(
-                    f"Skor **{score:.0%}** keluar dari model dengan kalibrasi {calibration_method}, "
-                    "tetapi catatan pemeriksaan kalibrasinya belum tersedia. Angka ini belum dapat "
-                    "dianggap sebagai peluang pribadi yang andal."
+                    f"Skor **{score:.0%}** adalah hasil model dengan kalibrasi {calibration_method}, "
+                    "tetapi catatan pemeriksaan kalibrasinya belum tersedia. Angka ini bukan berarti "
+                    "kemungkinan pribadi Anda mengalami diabetes sebesar itu dan bukan diagnosis."
                 )
         else:
             st.write(
-                f"Skor **{score:.0%}** adalah keluaran model untuk kelas diabetes, tetapi file model "
-                "yang terpasang belum mencatat proses kalibrasi. Jangan menafsirkannya sebagai "
-                "probabilitas medis yang andal."
+                f"Skor **{score:.0%}** adalah hasil prediksi model untuk kelas diabetes. File model "
+                "yang terpasang belum mencatat proses kalibrasi. Angka ini bukan berarti kemungkinan "
+                "pribadi Anda mengalami diabetes sebesar itu dan bukan diagnosis."
             )
         if features.get("smoking_history") == "current":
             st.write(
