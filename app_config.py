@@ -1,29 +1,67 @@
-"""Lightweight labels and form fields shared by the UI and training code."""
-
-MODEL_LABELS = {
-    "logistic_regression": "Logistic Regression",
-    "random_forest": "Random Forest",
-    "xgboost": "XGBoost",
-}
+"""Labels and input ranges for the diabetes risk score interface."""
 
 FEATURE_LABELS = {
-    "Pregnancies": "Jumlah kehamilan",
-    "Glucose": "Glukosa 2 jam (mg/dL)",
-    "BloodPressure": "Tekanan diastolik (mmHg)",
-    "SkinThickness": "Ketebalan lipatan kulit (mm)",
-    "Insulin": "Insulin serum 2 jam (µU/mL)",
-    "BMI": "Indeks massa tubuh (kg/m²)",
-    "DiabetesPedigreeFunction": "Riwayat diabetes dalam keluarga (indeks)",
-    "Age": "Usia (tahun)",
+    "gender": "Jenis kelamin",
+    "age": "Usia (tahun)",
+    "hypertension": "Tekanan darah tinggi",
+    "heart_disease": "Riwayat penyakit jantung",
+    "smoking_history": "Riwayat merokok",
+    "bmi": "Indeks massa tubuh (BMI)",
+    "hba1c_level": "Kadar HbA1c",
+    "blood_glucose_level": "Kadar glukosa darah",
+    "bmi_missing": "Penanda BMI kosong",
 }
 
 FEATURE_SPECS = {
-    "Pregnancies": {"min": 0, "max": 17, "step": 1, "format": "%d", "unit": "Jumlah; boleh 0", "help": "Jumlah kehamilan yang tercatat."},
-    "Glucose": {"min": 50, "max": 250, "step": 1, "format": "%d", "unit": "mg/dL", "help": "Konsentrasi glukosa plasma 2 jam; isi dari hasil pemeriksaan."},
-    "BloodPressure": {"min": 30, "max": 150, "step": 1, "format": "%d", "unit": "mmHg", "help": "Tekanan darah diastolik."},
-    "SkinThickness": {"min": 1, "max": 100, "step": 1, "format": "%d", "unit": "mm", "help": "Ketebalan lipatan kulit trisep."},
-    "Insulin": {"min": 1, "max": 900, "step": 1, "format": "%d", "unit": "µU/mL", "help": "Insulin serum 2 jam."},
-    "BMI": {"min": 10.0, "max": 70.0, "step": 0.1, "format": "%.1f", "unit": "kg/m²", "help": "Indeks massa tubuh."},
-    "DiabetesPedigreeFunction": {"min": 0.0, "max": 3.0, "step": 0.001, "format": "%.3f", "unit": "Nilai indeks", "help": "Ukuran riwayat keluarga sesuai definisi dataset."},
-    "Age": {"min": 21, "max": 81, "step": 1, "format": "%d", "unit": "Tahun", "help": "Rentang usia mengikuti data latihan."},
+    "age": {
+        "min": 0,
+        "max": 120,
+        "step": 1,
+        "format": "%d",
+        "unit": "tahun",
+        "help": "Masukkan usia dalam tahun.",
+    },
+    "bmi": {
+        "min": 8.0,
+        "max": 90.0,
+        "step": 0.1,
+        "format": "%.1f",
+        "unit": "kg/m²",
+        "help": "Indeks massa tubuh. Kosongkan bila tidak diketahui.",
+    },
+    "hba1c_level": {
+        "min": 2.0,
+        "max": 20.0,
+        "step": 0.1,
+        "format": "%.1f",
+        "unit": "sesuai hasil pemeriksaan",
+        "help": "Isi angka HbA1c dari hasil pemeriksaan.",
+    },
+    "blood_glucose_level": {
+        "min": 20,
+        "max": 700,
+        "step": 1,
+        "format": "%d",
+        "unit": "mg/dL",
+        "help": "Isi kadar glukosa darah dari hasil pemeriksaan.",
+    },
 }
+
+BINARY_FEATURES = ("hypertension", "heart_disease")
+CATEGORICAL_FEATURES = ("gender", "smoking_history")
+
+CATEGORICAL_FALLBACKS = {
+    "gender": ("female", "male"),
+    "smoking_history": ("unknown", "never", "past", "current"),
+}
+
+CATEGORY_LABELS = {
+    "female": "Perempuan",
+    "male": "Laki-laki",
+    "never": "Tidak pernah",
+    "past": "Pernah merokok sebelumnya",
+    "current": "Saat ini merokok",
+    "unknown": "Tidak diketahui",
+}
+
+BINARY_LABELS = {0: "Tidak", 1: "Ya"}

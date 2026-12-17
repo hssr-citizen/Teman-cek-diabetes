@@ -4,14 +4,22 @@ import html
 from pathlib import Path
 import re
 
+import joblib
 import streamlit as st
 
-from app_config import FEATURE_LABELS, FEATURE_SPECS, MODEL_LABELS
+from app_config import (
+    BINARY_FEATURES,
+    BINARY_LABELS,
+    CATEGORY_LABELS,
+    CATEGORICAL_FALLBACKS,
+    FEATURE_LABELS,
+    FEATURE_SPECS,
+)
 
 
 ROOT = Path(__file__).resolve().parent
 STYLE_PATH = ROOT / "assets" / "style.css"
-DATA_FILE = ROOT / "data" / "diabetes.csv"
+MODEL_FILE = ROOT / "model_diabetes_terpilih.joblib"
 PAGES = ["Ringkasan", "Cek risiko", "Panduan"]
 PAGE_KEYS = {
     "Ringkasan": "ringkasan",
@@ -60,21 +68,13 @@ def hero(title: str, subtitle: str, eyebrow: str = "TEMAN CEK DIABETES") -> None
     )
 
 
-def risk_band(score: float) -> tuple[str, str, str]:
-    if score < 0.35:
-        return "Skor model lebih rendah", "band-low", "Di bawah 35%"
-    if score < 0.65:
-        return "Skor model menengah", "band-mid", "35–64%"
-    return "Skor model lebih tinggi", "band-high", "65% ke atas"
-
-
 def render_risk_result(result: dict) -> None:
     score = float(result["score"])
-    label, css_class, range_label = risk_band(score)
     score_text = f"{score:.0%}"
     st.markdown(
-        f'<section class="result-card {css_class}"><div><div class="eyebrow">HASIL SKOR MODEL</div>'
-        f'<h2>{label}</h2><p>Rentang tampilan: {range_label}. Ini skor dari model, bukan diagnosis atau risiko klinis.</p>'
+        f'<section class="result-card"><div><div class="eyebrow">HASIL ANDA</div>'
+        f'<h2>Skor prediksi model</h2><p>Angka ini adalah keluaran model, bukan persentase risiko medis atau diagnosis. '
+        f'Keandalannya sebagai probabilitas perlu diperiksa terlebih dahulu.</p>'
         f'<div class="result-model">Model: {result["model_label"]}</div></div>'
         f'<div class="score-number"><span class="sr-only">{html.escape(score_text)}</span>'
         f'{rolling_value(score_text, 0)}</div></section>',
@@ -111,8 +111,8 @@ def navigate_to(page: str) -> None:
     st.session_state.main_navigation = page
 
 
-def page_dashboard(suite: dict | None) -> None:
-    latest = st.session_state.get("latest_result") if suite else None
+def page_dashboard(model_available: bool) -> None:
+    latest = st.session_state.get("latest_result") if model_available else None
     hero(
         "Mulai dengan langkah yang mudah dipahami.",
         "Isi informasi pemeriksaan yang Anda ketahui untuk melihat skor model dan saran langkah berikutnya.",
@@ -135,11 +135,11 @@ def page_dashboard(suite: dict | None) -> None:
             on_click=navigate_to,
             args=("Cek risiko",),
         )
-    elif suite is None:
+    elif not model_available:
         st.markdown(
             '<div class="callout"><div><div class="eyebrow">MODE UI</div>'
-            '<h2>Cek skor sedang disiapkan</h2>'
-            '<p>Tim pengelola sedang menyiapkan data latihan. Anda tidak perlu mengunggah atau mengatur data.</p></div></div>',
+            '<h2>Model prediksi belum tersedia</h2>'
+            '<p>Pengelola perlu menambahkan file model terlatih. CSV latihan tidak perlu disimpan di aplikasi.</p></div></div>',
             unsafe_allow_html=True,
         )
         st.button(
@@ -151,7 +151,7 @@ def page_dashboard(suite: dict | None) -> None:
     else:
         st.markdown(
             '<div class="callout"><div><div class="eyebrow">MULAI DI SINI</div>'
-            '<h2>Belum ada hasil di sesi ini</h2><p>Masukkan informasi yang Anda ketahui untuk melihat skor model dan saran langkah berikutnya.</p></div></div>',
+            '<h2>Model siap digunakan</h2><p>Masukkan informasi yang Anda ketahui untuk melihat skor prediksi model dan saran langkah berikutnya.</p></div></div>',
             unsafe_allow_html=True,
         )
         st.button(
@@ -169,7 +169,7 @@ def page_dashboard(suite: dict | None) -> None:
     )
 
 
-def page_prediction(suite: dict | None) -> None:
+def page_prediction(model_available: bool) -> None:
     hero(
         "Cek skor dari data yang Anda punya.",
         "Isi informasi yang Anda ketahui, lalu tinjau hasil beserta penjelasannya.",
@@ -181,48 +181,105 @@ def page_prediction(suite: dict | None) -> None:
         unsafe_allow_html=True,
     )
 
-    with st.form("risk_input_form"):
-        selected_model = suite["default_model"] if suite is not None else None
-        st.caption("Masukkan nilai dari pemeriksaan atau informasi yang Anda ketahui. Kolom yang tidak diketahui boleh dikosongkan.")
+    st.caption("Nilai yang tidak diketahui boleh dikosongkan. Skor ini hanya keluaran model.")
+    if not model_available:
+        st.warning("Form aktif setelah pengelola menambahkan model terlatih ke aplikasi.")
 
-        left, right = st.columns(2)
-        entered: dict[str, float | None] = {}
-        for index, (feature, spec) in enumerate(FEATURE_SPECS.items()):
-            target = left if index % 2 == 0 else right
-            with target:
-                entered[feature] = st.number_input(
-                    FEATURE_LABELS[feature],
-                    min_value=spec["min"],
-                    max_value=spec["max"],
-                    value=None,
-                    step=spec["step"],
-                    format=spec["format"],
-                    placeholder="Kosongkan jika tidak tahu",
-                    help=spec["help"],
-                )
-        st.caption("Umur dan glukosa sebaiknya diisi. Kolom lain boleh dikosongkan; model akan memperkirakan nilai kosong dari data latihan.")
+    feature_order = [
+        "gender",
+        "age",
+        "hypertension",
+        "heart_disease",
+        "smoking_history",
+        "bmi",
+        "hba1c_level",
+        "blood_glucose_level",
+    ]
+    entered: dict[str, object] = {}
+    with st.form("risk_input_form"):
+        columns = st.columns(2)
+        for index, feature in enumerate(feature_order):
+            column = columns[index % 2]
+            label = FEATURE_LABELS[feature]
+            with column:
+                if feature in CATEGORICAL_FALLBACKS:
+                    options = list(CATEGORICAL_FALLBACKS[feature])
+                    if feature == "smoking_history":
+                        options.remove("unknown")
+                        options.insert(0, "unknown")
+                    else:
+                        options.insert(0, None)
+                    entered[feature] = st.selectbox(
+                        label,
+                        options,
+                        format_func=lambda value: (
+                            "Tidak diketahui" if value is None else CATEGORY_LABELS.get(value, value)
+                        ),
+                        help="Pilih yang paling sesuai. Jika tidak tahu, pilih Tidak diketahui.",
+                    )
+                elif feature in BINARY_FEATURES:
+                    entered[feature] = st.selectbox(
+                        label,
+                        [None, 0, 1],
+                        format_func=lambda value: "Tidak diketahui" if value is None else BINARY_LABELS[value],
+                        help="Pilih Ya atau Tidak berdasarkan informasi yang Anda ketahui.",
+                    )
+                else:
+                    spec = FEATURE_SPECS[feature]
+                    entered[feature] = st.number_input(
+                        label,
+                        min_value=spec["min"],
+                        max_value=spec["max"],
+                        value=None,
+                        step=spec["step"],
+                        format=spec["format"],
+                        placeholder="Kosongkan jika tidak tahu",
+                        help=spec["help"],
+                    )
+
+        st.caption("Isi usia dan minimal satu hasil pemeriksaan: glukosa darah atau HbA1c.")
         submitted = st.form_submit_button(
             "Hitung skor model",
             type="primary",
             width="stretch",
-            disabled=suite is None,
+            disabled=not model_available,
         )
 
-    if suite is None:
-        st.info("Form ini tampil sebagai pratinjau UI. Prediksi akan aktif setelah tim pengelola menyiapkan data latihan di aplikasi.")
-        return
-
     if submitted:
-        if entered["Age"] is None or entered["Glucose"] is None:
-            st.error("Isi umur dan glukosa agar model dapat menghitung skor.")
+        if entered["age"] is None:
+            st.error("Isi usia agar model dapat menghitung skor.")
+        elif entered["blood_glucose_level"] is None and entered["hba1c_level"] is None:
+            st.error("Isi kadar glukosa darah atau HbA1c agar model dapat menghitung skor.")
         else:
-            score = float(suite["models"][selected_model].predict_score(entered))
-            st.session_state.latest_result = {
-                "score": score,
-                "model": selected_model,
-                "model_label": MODEL_LABELS[selected_model],
-                "features": entered,
-            }
+            try:
+                model_package = load_model_package(str(MODEL_FILE), MODEL_FILE.stat().st_mtime)
+                feature_names = model_package["feature_names"]
+                values = {
+                    feature: (
+                        int(entered["bmi"] is None)
+                        if feature == "bmi_missing"
+                        else (float("nan") if entered.get(feature) is None else entered.get(feature))
+                    )
+                    for feature in feature_names
+                }
+
+                import pandas as pd
+
+                input_row = pd.DataFrame([values], columns=feature_names)
+                pipeline = model_package["pipeline"]
+                if not hasattr(pipeline, "predict_proba"):
+                    raise ValueError("Model terpilih tidak menyediakan skor kelas 1.")
+
+                score = float(pipeline.predict_proba(input_row)[0, 1])
+                st.session_state.latest_result = {
+                    "score": score,
+                    "model_label": model_package.get("selected_model", "Model terlatih"),
+                    "features": entered,
+                }
+            except Exception as exc:
+                st.error("Model belum dapat digunakan. Pengelola perlu memeriksa file model dan versinya.")
+                with st.expander("Detail teknis"):
+                    st.code(str(exc))
 
     result = st.session_state.get("latest_result")
     if result:
@@ -236,7 +293,7 @@ def page_prediction(suite: dict | None) -> None:
         )
 
 
-def page_guide(suite: dict | None) -> None:
+def page_guide(model_available: bool) -> None:
     hero(
         "Panduan singkat sebelum memakai skor.",
         "Ketahui data, fitur, dan batas aplikasi agar hasil dibaca dengan tepat.",
@@ -244,88 +301,67 @@ def page_guide(suite: dict | None) -> None:
     )
     left, right = st.columns(2)
     with left:
-        st.markdown('<div class="section-card">', unsafe_allow_html=True)
-        st.markdown("#### Data dan fitur")
-        if suite is None:
+        with st.container(border=True):
+            st.markdown("#### Data dan fitur")
             st.markdown(
-                "Data latihan sedang disiapkan oleh tim pengelola. Pengguna tidak perlu mengunggah atau mengatur dataset. "
-                "Untuk saat ini, halaman aplikasi dapat dijelajahi tanpa data tersebut."
+                "Data latihan dan model disiapkan oleh pengelola. Anda cukup mengisi informasi yang diminta; "
+                "tidak perlu mengunggah atau memilih dataset."
             )
-        else:
             st.markdown(
-                "Aplikasi mempelajari dataset publik **Pima Indians Diabetes**. Dataset memiliki "
-                f"**{suite['n_rows']:,} catatan** dan delapan fitur: kehamilan, glukosa, tekanan darah, "
-                "ketebalan lipatan kulit, insulin, BMI, fungsi silsilah diabetes, dan umur."
+                "Jika suatu angka tidak diketahui, Anda boleh mengosongkannya. Model akan mengisi nilai kosong "
+                "dengan cara yang sama seperti saat model dilatih."
             )
-        st.markdown(
-            "Jika beberapa hasil pengukuran kosong pada data latihan, aplikasi mengisinya dengan nilai tengah "
-            "agar model dapat bekerja."
-        )
-        st.markdown('</div>', unsafe_allow_html=True)
+            st.markdown(
+                "Status model: **siap digunakan**." if model_available else "Status model: **belum dipasang**."
+            )
     with right:
-        st.markdown('<div class="section-card">', unsafe_allow_html=True)
-        st.markdown("#### Batas dan penggunaan")
-        st.markdown(
-            "Dataset berasal dari perempuan berusia 21 tahun ke atas dari kelompok Pima. "
-            "Ukuran dan cakupan dataset terbatas, serta tidak mewakili latar, sistem layanan, "
-            "atau populasi Indonesia. Model belum dinilai oleh tenaga kesehatan."
-        )
-        st.markdown(
-            "Gunakan sebagai demonstrasi pembelajaran. Hasil tidak mendiagnosis diabetes, "
-            "tidak menggantikan tes laboratorium, dan tidak boleh menjadi dasar untuk memulai "
-            "atau menghentikan perawatan."
-        )
-        st.markdown('</div>', unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown("#### Batas dan penggunaan")
+            st.markdown(
+                "Aplikasi ini untuk edukasi dan skrining awal. Hasilnya bukan diagnosis, bukan saran pengobatan, "
+                "dan tidak menggantikan pemeriksaan tenaga kesehatan."
+            )
+            st.markdown(
+                "Bicarakan hasil atau kekhawatiran kesehatan Anda dengan tenaga kesehatan. Jangan memulai, "
+                "mengubah, atau menghentikan obat berdasarkan skor aplikasi."
+            )
 
     st.markdown("#### Arti informasi yang diminta")
     guide_rows = [
         f"| {FEATURE_LABELS[key]} | {spec['unit']} |"
         for key, spec in FEATURE_SPECS.items()
     ]
-    st.markdown("| Informasi | Satuan |\n|:--|:--|\n" + "\n".join(guide_rows))
+    guide_rows.extend([
+        f"| {FEATURE_LABELS['gender']} | Perempuan, laki-laki, atau tidak diketahui |",
+        f"| {FEATURE_LABELS['hypertension']} | Ya, tidak, atau tidak diketahui |",
+        f"| {FEATURE_LABELS['heart_disease']} | Ya, tidak, atau tidak diketahui |",
+        f"| {FEATURE_LABELS['smoking_history']} | Tidak pernah, pernah sebelumnya, saat ini, atau tidak diketahui |",
+    ])
+    st.markdown("| Informasi | Satuan/pilihan |\n|:--|:--|\n" + "\n".join(guide_rows))
     st.markdown(
         '<div class="notice">Masukan yang Anda ketik tidak disimpan ke file atau basis data oleh aplikasi. '
-        'Skor dan nilai masukan berada di memori sesi browser selama sesi masih aktif. Pita skor '
-        '&lt;35%, 35–64%, dan ≥65% hanya pembagian visual aplikasi, bukan batas klinis yang tervalidasi. '
-        'Contoh referensi data: <a href="https://github.com/jbrownlee/Datasets/blob/master/pima-indians-diabetes.names" target="_blank">keterangan dataset Pima Indians Diabetes</a>.</div>',
+        'Nilai masukan hanya berada di memori sesi browser selama sesi masih aktif. Skor prediksi model belum tentu '
+        'terkalibrasi sebagai probabilitas yang andal dan tidak boleh dibaca sebagai persentase risiko medis.</div>',
         unsafe_allow_html=True,
     )
 
 
 def main() -> None:
     page = render_header()
-    suite = None
-    if DATA_FILE.is_file():
-        try:
-            with st.spinner("Melatih dan membandingkan tiga model…"):
-                data = cached_data(DATA_FILE.read_bytes())
-                suite = cached_model_suite(data)
-        except Exception as exc:
-            st.error("Data latihan belum dapat digunakan.")
-            st.caption("Pengelola perlu memeriksa file data/diabetes.csv.")
-            with st.expander("Detail teknis"):
-                st.code(str(exc))
+    model_available = MODEL_FILE.is_file()
 
     if page == "Ringkasan":
-        page_dashboard(suite)
+        page_dashboard(model_available)
     elif page == "Cek risiko":
-        page_prediction(suite)
+        page_prediction(model_available)
     else:
-        page_guide(suite)
+        page_guide(model_available)
 
 
-@st.cache_data(show_spinner=False)
-def cached_data(uploaded_csv: bytes) -> object:
-    from modeling import load_diabetes_data
-
-    return load_diabetes_data(uploaded_csv)
-
-
-@st.cache_resource(show_spinner=False)
-def cached_model_suite(data: object) -> dict:
-    from modeling import train_model_suite
-
-    return train_model_suite(data)
+@st.cache_resource(show_spinner="Menyiapkan model prediksi…")
+def load_model_package(model_path: str, modified_at: float) -> dict:
+    del modified_at  # Change time invalidates the cache when the model file is replaced.
+    return joblib.load(model_path)
 
 
 if __name__ == "__main__":
