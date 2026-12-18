@@ -80,7 +80,7 @@ Angka yang ditampilkan adalah **skor prediksi model**, bukan persentase risiko m
 ## Notebook Colab
 
 - [Buka notebook pelatihan di Google Colab](https://colab.research.google.com/github/hssr-citizen/Teman-cek-diabetes/blob/main/notebook_klasifikasi_diabetes.ipynb).
-- Dari VS Code, jalankan `python buka_notebook_colab.py` untuk membuka tautan notebook. Pelatihan berjalan di runtime Colab, bukan di Python komputer.
+- Dari VS Code, tekan `Ctrl` sambil mengeklik alamat URL satu baris di `buka_notebook_colab.py`, atau jalankan `python buka_notebook_colab.py` di terminal. Pelatihan berjalan di runtime Colab, bukan di Python komputer.
 - Unggah `diabetes_clean.csv` saat diminta, jalankan sel notebook berurutan, lalu unduh `model_diabetes_terpilih.joblib` dari tautan unduhan yang disediakan.
 
 ## Struktur

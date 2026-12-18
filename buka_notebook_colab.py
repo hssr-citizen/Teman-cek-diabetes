@@ -3,11 +3,7 @@
 import webbrowser
 
 
-COLAB_NOTEBOOK_URL = (
-    "https://colab.research.google.com/github/"
-    "hssr-citizen/Teman-cek-diabetes/blob/main/"
-    "notebook_klasifikasi_diabetes.ipynb"
-)
+COLAB_NOTEBOOK_URL = "https://colab.research.google.com/github/hssr-citizen/Teman-cek-diabetes/blob/main/notebook_klasifikasi_diabetes.ipynb"
 
 
 def main() -> None:
